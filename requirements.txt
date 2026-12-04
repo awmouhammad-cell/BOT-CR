@@ -1,0 +1,9 @@
+# AXIOM runtime dependencies (V0.1)
+PySide6-Essentials>=6.7,<7
+numpy>=1.26
+opencv-python>=4.9
+psutil>=5.9
+# Windows Graphics Capture (MIT) - Windows only
+windows-capture>=2.0,<3; sys_platform == "win32"
+# NVIDIA GPU monitoring (NVML) - optional at runtime, fails gracefully without an NVIDIA GPU
+nvidia-ml-py>=12; sys_platform == "win32"

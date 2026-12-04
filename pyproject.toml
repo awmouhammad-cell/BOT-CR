@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "axiom"
+dynamic = ["version"]
+description = "AXIOM - Observe. Think. Adapt. Logiciel local d'analyse de jeux video."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Proprietary - all rights reserved" }
+dependencies = [
+    "PySide6-Essentials>=6.7,<7",
+    "numpy>=1.26",
+    "opencv-python>=4.9",
+    "psutil>=5.9",
+    "windows-capture>=2.0,<3; sys_platform == 'win32'",
+    "nvidia-ml-py>=12; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-qt>=4.4", "Pillow>=10", "pyinstaller>=6.6"]
+
+[project.gui-scripts]
+axiom = "axiom.app:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "axiom.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["axiom*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+qt_api = "pyside6"
+markers = [
+    "windows: requires a real Windows desktop session",
+]

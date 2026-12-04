@@ -1,0 +1,5 @@
+-r requirements.txt
+pytest>=8
+pytest-qt>=4.4
+Pillow>=10        # only for scripts/generate_assets.py (ICO export)
+pyinstaller>=6.6  # only for building AXIOM.exe
