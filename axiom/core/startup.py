@@ -93,17 +93,18 @@ def check_modules(ctx: AppContext) -> str:
     from ..vision.states import GameStateMachine
     ctx.profile = registry.default_profile()
     from ..games.clash_royale.knowledge import default_knowledge
-    from ..vision.classifier import ScreenClassifier
     ctx.state_machine = GameStateMachine()
     kb = default_knowledge()
     if not kb.cards:
         raise RuntimeError("Base de cartes vide ou introuvable (cards.json) : réinstallez AXIOM.")
-    ctx.classifier = ScreenClassifier.load(ctx.paths.models_dir)
+    from ..vision.classifier import load_default
+    builtin = getattr(ctx.profile, "builtin_screen_model", None)
+    ctx.classifier = load_default(ctx.paths.models_dir, builtin)
     if ctx.classifier is not None:
-        model = (f"modèle d'écrans chargé ({len(ctx.classifier.y)} captures, "
-                 f"précision mesurée {ctx.classifier.loo_accuracy:.0%})")
+        model = (f"reconnaissance des écrans : {ctx.classifier.source}, {len(ctx.classifier.y)} exemples, "
+                 f"précision mesurée {ctx.classifier.loo_accuracy:.0%}")
     else:
-        model = "aucun modèle d'écrans entraîné (page Vision)"
+        model = "aucun modèle d'écrans"
     names = ", ".join(p.display_name for p in registry.all_profiles())
     return f"Jeux pris en charge : {names} ; {len(kb.cards)} cartes connues ; {model}"
 

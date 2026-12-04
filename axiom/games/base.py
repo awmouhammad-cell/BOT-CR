@@ -7,6 +7,8 @@ adding a sub-package with a profile; nothing else in AXIOM changes.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from dataclasses import dataclass, field
 
 from ..capture.windows import ProcessInfo, WindowInfo
@@ -49,6 +51,7 @@ class GameProfile:
     portrait: bool | None = None
     min_score: int = 60
     planned_features: dict[str, str] = field(default_factory=dict)
+    builtin_screen_model: "Path | None" = None
 
     def score_window(self, w: WindowInfo) -> WindowScore:
         score = 0

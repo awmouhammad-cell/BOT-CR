@@ -9,6 +9,8 @@ so the rules can be refined from real data.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from ..base import GameProfile, HostPlatform
 
 GOOGLE_PLAY_GAMES = HostPlatform(
@@ -26,6 +28,7 @@ CLASH_ROYALE = GameProfile(
     host=GOOGLE_PLAY_GAMES,
     title_keywords=("clash royale",),
     portrait=True,
+    builtin_screen_model=Path(__file__).with_name("vision") / "screens_builtin.npz",
     planned_features={
         "cards": "non implémenté", "elixir": "non implémenté", "deck": "non implémenté (saisie manuelle)",
         "units": "non implémenté", "ocr": "non implémenté",

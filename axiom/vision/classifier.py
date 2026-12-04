@@ -141,6 +141,8 @@ class ScreenClassifier:
         return self.predict_features(features(frame))
 
     # -- persistence ----------------------------------------------------------
+    source = "modèle"
+
     def save(self, folder: Path) -> Path:
         folder.mkdir(parents=True, exist_ok=True)
         path = folder / "screen_classifier.npz"
@@ -151,8 +153,8 @@ class ScreenClassifier:
         return path
 
     @classmethod
-    def load(cls, folder: Path) -> "ScreenClassifier | None":
-        path = folder / "screen_classifier.npz"
+    def load(cls, folder: Path, name: str = "screen_classifier.npz") -> "ScreenClassifier | None":
+        path = folder / name
         if not path.exists():
             return None
         try:
@@ -169,7 +171,22 @@ class ScreenClassifier:
             return None
 
 
-def train_from_database(db, models_dir: Path) -> tuple[ScreenClassifier, str]:
+def load_default(models_dir: Path, builtin: Path | None) -> "ScreenClassifier | None":
+    """The user's trained model if any, else the built-in model shipped with the game profile."""
+    user = ScreenClassifier.load(models_dir)
+    if user is not None:
+        user.source = "votre modèle (captures intégrées + les vôtres)"
+        return user
+    if builtin is not None and builtin.exists():
+        b = ScreenClassifier.load(builtin.parent, builtin.name)
+        if b is not None:
+            b.source = "modèle intégré (captures de référence)"
+        return b
+    return None
+
+
+def train_from_database(db, models_dir: Path, base: "ScreenClassifier | None" = None
+                        ) -> tuple[ScreenClassifier, str]:
     rows = db.query("SELECT id, file_path, label FROM dataset_captures WHERE label IS NOT NULL "
                     "AND label != '' AND kind = 'dataset'")
     X, y, missing = [], [], 0
@@ -183,10 +200,23 @@ def train_from_database(db, models_dir: Path) -> tuple[ScreenClassifier, str]:
         X.append(features(img))
         y.append(r["label"])
     clf = ScreenClassifier()
-    clf.fit(np.array(X) if X else np.zeros((0, 1)), y)
+    if not y:
+        raise ValueError("Aucune capture étiquetée : enregistrez des captures avec une étiquette.")
+    allX, ally = list(X), list(y)
+    if base is not None and base.ready:
+        allX += list(base.X)
+        ally += list(base.y)
+    clf.fit(np.array(allX), ally)
+    # Accuracy on the user's own captures, each predicted without itself.
+    hits = 0
+    for i in range(len(y)):
+        label, _, _ = clf._vote(clf._distances(clf.X[i]), exclude=i)
+        hits += label == y[i]
+    clf.loo_accuracy = hits / len(y)
     clf.save(models_dir)
-    msg = (f"Modèle entraîné sur {len(y)} captures ({len(set(y))} écrans). Précision mesurée "
-           f"par validation croisée (une capture retirée à la fois) : {clf.loo_accuracy:.0%}.")
+    msg = (f"Modèle entraîné sur vos {len(y)} captures ({len(set(y))} écrans)"
+           + (f" + {len(base.y)} exemples intégrés" if base is not None and base.ready else "")
+           + f". Précision mesurée sur vos captures (chacune retirée à son tour) : {clf.loo_accuracy:.0%}.")
     if missing:
         msg += f" {missing} fichier(s) introuvable(s) ignoré(s)."
     return clf, msg
