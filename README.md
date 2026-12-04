@@ -8,11 +8,13 @@ reconnaîtra progressivement ce qui s'y passe, mémorisera ses observations et p
 décisions expliquées. Premier jeu pris en charge : **Clash Royale sur Google Play Jeux pour PC**.
 L'architecture est modulaire (profils de jeu) pour accueillir d'autres jeux plus tard.
 
-> **État actuel : V0.2 (version de test).** AXIOM capture le jeu en direct et reconnaît les
+> **État actuel : V0.3 (version de test).** Nouveau : récupération de l'offre gratuite de la
+> boutique dans le vrai jeu, désactivée par défaut (avertissement dans la page Tâches).
+>
+> **Depuis V0.2 :** AXIOM capture le jeu en direct et reconnaît les
 > écrans que vous lui avez appris (modèle entraîné sur vos captures). Son moteur stratégique,
 > ses tâches quotidiennes et son analyse de deck fonctionnent **dans un simulateur
-> indépendant**. Dans le vrai jeu, il n'envoie **aucune action** : il affiche des listes à
-> suivre. Non implémenté : lecture des cartes, de l'élixir, des unités et du texte à l'écran.
+> indépendant**. Dans le vrai jeu, il n'agit que si vous l'autorisez, et seulement pour l'offre gratuite. Non implémenté : lecture des cartes, de l'élixir, des unités et du texte à l'écran.
 > Voir [CHANGELOG.md](CHANGELOG.md) et [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Principes

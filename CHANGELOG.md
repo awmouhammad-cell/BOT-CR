@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.0] — Offre gratuite de la boutique (version de test)
+
+### Ajouté
+- Mode « actions dans le jeu réel », désactivé par défaut, activable après un avertissement
+  (risque de sanction du compte) : AXIOM ouvre le Magasin, descend jusqu'à l'offre gratuite et
+  la récupère.
+- Cibles apprises par l'utilisateur (page Vision) : on fige l'image, on entoure le bouton, AXIOM
+  le retrouve ensuite à n'importe quelle taille de fenêtre (correspondance multi-échelle).
+- Mode test sans clic ; arrêt par Échap, par mouvement de la souris ou Ctrl+Maj+X ; limites
+  d'actions et de durée ; aucune étape ne peut dépenser de gemmes ou d'argent.
+- Cibles détectées encadrées en direct sur l'image analysée.
+
+
 ## [0.2.0] — Intelligence en simulation (version de test)
 
 ### Ajouté
