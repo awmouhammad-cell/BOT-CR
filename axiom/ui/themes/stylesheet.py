@@ -39,6 +39,7 @@ QPushButton#NavButton:checked {{
 /* ---------- header ---------- */
 QLabel#PageTitle {{ font-size: 18pt; font-weight: 700; }}
 QLabel#PageSubtitle {{ color: {P.TEXT_MUTED}; }}
+QLabel#SectionTitle {{ font-size: 12pt; font-weight: 600; padding-top: 8px; }}
 
 /* ---------- cards ---------- */
 QFrame#Card {{

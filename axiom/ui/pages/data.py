@@ -57,13 +57,37 @@ class StatsPage(Page):
         live.body.addLayout(row)
         self.body.addWidget(live)
 
-        pending = Card("Statistiques non encore disponibles")
-        for text in ("Parties analysées, durée moyenne des parties — V0.2 (détection des combats)",
-                     "Précision et erreurs de reconnaissance — V0.2/V0.3 (évaluation sur données annotées)",
-                     "Temps moyen de prise de décision — V0.4",
-                     "Simulations, victoires/défaites simulées, taux de victoire simulé — V0.6",
-                     "Performances par carte et par deck, évolution des performances — V0.7",
-                     "Historique des tâches — V0.5"):
+        self.body.addWidget(label("Simulation (arène simplifiée d'AXIOM — pas le jeu réel)", "SectionTitle"))
+        sgrid = QGridLayout()
+        sgrid.setSpacing(12)
+        self.sim_tiles = {
+            "matches": StatTile("Parties simulées"),
+            "win_rate": StatTile("Taux de victoire simulé"),
+            "score": StatTile("V / D / N"),
+            "avg_duration_s": StatTile("Durée moyenne simulée"),
+            "avg_decision_ms": StatTile("Temps moyen de décision"),
+            "model": StatTile("Précision du modèle d'écrans"),
+        }
+        for i, t in enumerate(self.sim_tiles.values()):
+            sgrid.addWidget(t, i // 3, i % 3)
+        self.body.addLayout(sgrid)
+        from .game import make_table
+        cards = Card("Performance par carte (simulation)",
+                     "Taux de victoire des parties simulées où AXIOM a joué la carte au moins une fois.")
+        self.card_table = make_table(["Carte", "Parties", "Victoires", "Taux"])
+        cards.add(self.card_table)
+        runs = Card("Évaluations récentes")
+        self.runs_table = make_table(["Date", "Style", "Adversaire", "Parties", "V / D / N", "Taux",
+                                      "Décision moy."])
+        runs.add(self.runs_table)
+        row2 = QHBoxLayout()
+        row2.addWidget(cards, 1)
+        row2.addWidget(runs, 2)
+        self.body.addLayout(row2)
+
+        pending = Card("Statistiques non disponibles")
+        for text in ("Parties réelles analysées et leur durée : nécessite la reconnaissance des combats.",
+                     "Performances par deck dans le jeu réel : nécessite la lecture des parties réelles."):
             pending.add(label(f"•  {text}", "Muted", wrap=True))
         self.body.addWidget(pending)
         self.body.addStretch(1)
@@ -94,6 +118,36 @@ class StatsPage(Page):
                                            f"+ {s['manual_captures']} capture(s) manuelle(s)")
         self.tiles["errors"].set(str(s["errors"]), color=P.ERROR if s["errors"] else None)
         self.tiles["warnings"].set(str(s["warnings"]), color=P.WARNING if s["warnings"] else None)
+        self._refresh_sim(db)
+
+    def _refresh_sim(self, db) -> None:
+        from ...games.clash_royale.knowledge import default_knowledge
+        from .game import STYLE_LABELS, fill_table
+        from ...simulation.evaluate import OPPONENT_LABELS
+        kb = default_knowledge()
+        s = db.sim_summary()
+        t = self.sim_tiles
+        t["matches"].set(str(s["matches"]), f"{s['runs']} évaluation(s)")
+        wr = s["win_rate"]
+        t["win_rate"].set(f"{wr:.0%}" if wr is not None else "—", "simulation uniquement")
+        t["score"].set(f"{s['wins']} / {s['losses']} / {s['draws']}")
+        t["avg_duration_s"].set(f"{s['avg_duration_s']:.0f} s" if s["avg_duration_s"] else "—")
+        t["avg_decision_ms"].set(f"{s['avg_decision_ms']:.2f} ms" if s["avg_decision_ms"] is not None else "—",
+                                 f"max {s['max_decision_ms']:.1f} ms" if s["max_decision_ms"] is not None else "")
+        clf = self.ctx.classifier
+        if clf is not None and clf.ready:
+            t["model"].set(f"{clf.loo_accuracy:.0%}", f"validation croisée, {len(clf.y)} captures")
+        else:
+            t["model"].set("—", "aucun modèle entraîné")
+        fill_table(self.card_table, [
+            [kb.get(r["card"]).label if r["card"] in kb else r["card"], r["matches"], r["wins"],
+             f"{r['win_rate']:.0%}"] for r in db.sim_card_stats()])
+        fill_table(self.runs_table, [
+            [_ts(r["ts"]), STYLE_LABELS.get(r["style"], (r["style"],))[0],
+             OPPONENT_LABELS.get(r["opponent"], r["opponent"]), r["matches"],
+             f"{r['wins']} / {r['losses']} / {r['draws']}", f"{r['wins'] / r['matches']:.0%}",
+             f"{r['avg_decision_ms']:.2f} ms" if r["avg_decision_ms"] is not None else "—"]
+            for r in db.sim_runs(20)])
 
     def record_sample(self) -> None:
         """Called every second by the main window (even when hidden) to feed the charts."""
@@ -117,14 +171,17 @@ class MemoryPage(Page):
         "capture_sessions": "Sessions de capture",
         "error_events": "Avertissements et erreurs",
         "dataset_captures": "Captures enregistrées (et fichiers images)",
+        "sim_runs": "Résultats de simulation",
+        "task_events": "Historique des tâches (simulation)",
     }
 
     def __init__(self, ctx, parent=None):
         super().__init__(ctx, parent)
         self.body.addWidget(Banner(
-            "Ce que fait AXIOM aujourd'hui : il mémorise (historique, captures). Il n'apprend pas "
-            "encore : aucun modèle n'a été entraîné. L'apprentissage réel (entraînement sur un "
-            "dataset annoté, évaluation, export ONNX) arrive en V0.7.", "info",
+            "Mémoire : historique, captures, résultats. Règles : moteur stratégique et analyse de deck "
+            "(écrits à la main, ils n'apprennent pas). Apprentissage réel : uniquement le modèle "
+            "d'écrans, entraîné sur VOS captures étiquetées (page Vision), avec sa précision mesurée. "
+            "Aucun modèle pré-entraîné n'est fourni.", "info",
             "Mémoire ≠ apprentissage"))
 
         top = QHBoxLayout()
@@ -172,9 +229,9 @@ class MemoryPage(Page):
             self.tables[key] = t
             self.body.addWidget(c)
 
-        other = Card("Historique des observations, parties, stratégies et decks rencontrés",
-                     "Ces historiques seront alimentés par les modules correspondants (V0.2 à V0.6), "
-                     "via de nouvelles migrations de la base. Ils sont vides pour l'instant.")
+        other = Card("Historique des parties réelles et decks adverses rencontrés",
+                     "Non disponible : nécessite la reconnaissance des combats à l'écran (cartes, "
+                     "unités, élixir), qui n'est pas implémentée.")
         self.body.addWidget(other)
 
         delete = Card("Suppression sélective", "Supprime définitivement une catégorie de données. "
@@ -196,13 +253,20 @@ class MemoryPage(Page):
         self.refresh()
 
     def refresh(self) -> None:
-        models_dir = Path(self.ctx.config.models.models_dir or self.ctx.paths.models_dir)
-        onnx = sorted(models_dir.glob("*.onnx")) if models_dir.exists() else []
-        if onnx:
-            self.model_label.setText("Modèles trouvés : " + ", ".join(p.name for p in onnx))
+        clf = self.ctx.classifier
+        if clf is not None and clf.ready:
+            from collections import Counter
+            from ...vision.classifier import LABELS_FR
+            counts = Counter(clf.y)
+            self.model_label.setText(
+                f"Modèle d'écrans (k plus proches voisins) entraîné le {_ts(clf.trained_at)} sur "
+                f"{len(clf.y)} captures étiquetées : "
+                + ", ".join(f"{LABELS_FR.get(k, k)} {n}" for k, n in counts.items())
+                + f".\nPrécision mesurée (validation croisée) : {clf.loo_accuracy:.0%}.")
+            self.model_label.setStyleSheet("")
         else:
-            self.model_label.setText("Aucun modèle installé. Aucun modèle n'a encore été entraîné : "
-                                     "AXIOM n'en prétend aucun.")
+            self.model_label.setText("Aucun modèle entraîné. Étiquetez des captures et lancez "
+                                     "l'entraînement depuis la page Vision.")
             self.model_label.setStyleSheet(f"color: {P.TEXT_MUTED};")
         db = self.ctx.db
         if db is None:

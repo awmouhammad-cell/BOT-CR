@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import sys
 import threading
 
 from PySide6.QtCore import QObject, Qt, QUrl, Signal
@@ -75,6 +76,8 @@ class DiagnosticDialog(QDialog):
 
 class _UpdateSignals(QObject):
     done = Signal(object)
+    progress = Signal(int, int)
+    downloaded = Signal(object, str)   # path or None, error message
 
 
 class SettingsPage(Page):
@@ -87,6 +90,9 @@ class SettingsPage(Page):
         super().__init__(ctx, parent)
         self._update_signals = _UpdateSignals()
         self._update_signals.done.connect(self._update_done)
+        self._update_signals.progress.connect(self._update_progress)
+        self._update_signals.downloaded.connect(self._update_downloaded)
+        self._update_info = None
 
         # --- capture --------------------------------------------------------------
         cap = Card("Capture")
@@ -133,8 +139,8 @@ class SettingsPage(Page):
         self.body.addWidget(cap)
 
         # --- analysis / models ------------------------------------------------------
-        an = Card("Analyse et modèles", "Ces réglages seront utilisés par le moteur de "
-                  "reconnaissance (V0.2). Ils sont enregistrés dès maintenant.")
+        an = Card("Analyse et modèles", "Fréquence d'analyse du modèle d'écrans. Les options GPU "
+                  "et threads sont réservées aux futurs modèles de détection (non utilisées).")
         f2 = QFormLayout()
         f2.setHorizontalSpacing(20)
         self.afps = QSpinBox()
@@ -178,12 +184,17 @@ class SettingsPage(Page):
         self.b_update.clicked.connect(self.check_updates_now)
         urow.addWidget(self.check_updates)
         urow.addWidget(self.b_update)
+        self.b_download = QPushButton(icon("download", P.TEXT), " Télécharger et installer")
+        self.b_download.setObjectName("Primary")
+        self.b_download.setVisible(False)
+        self.b_download.clicked.connect(self.download_update)
+        urow.addWidget(self.b_download)
         urow.addStretch(1)
         f3.addRow("Mises à jour", urow)
-        self.update_label = label("Téléchargement et installation automatiques : prévus en V0.8.",
+        self.update_label = label("Les mises à jour sont téléchargées depuis GitHub Releases, "
+                                  "vérifiées (SHA-256) puis installées uniquement après votre accord.",
                                   "Dim", wrap=True)
         f3.addRow("", self.update_label)
-        f3.addRow("Simulation", label("Paramètres disponibles avec le simulateur (V0.6).", "Dim"))
         misc.body.addLayout(f3)
         self.body.addWidget(misc)
 
@@ -312,11 +323,65 @@ class SettingsPage(Page):
     def _update_done(self, info) -> None:
         self.b_update.setEnabled(True)
         color = {"available": P.SUCCESS, "error": P.WARNING}.get(info.status, P.TEXT_MUTED)
-        self.update_label.setText(info.message + ("\nTéléchargez-la depuis GitHub Releases ; "
-                                                  "l'installation automatique arrive en V0.8."
-                                                  if info.status == "available" else ""))
+        self._update_info = info
+        can = info.status == "available" and bool(info.installer_url) and sys.platform == "win32"
+        self.b_download.setVisible(can)
+        extra = ""
+        if info.status == "available" and not can:
+            extra = "\nTéléchargez-la depuis la page GitHub Releases."
+        self.update_label.setText(info.message + extra)
         self.update_label.setStyleSheet(f"color: {color};")
         log.info("Mises à jour : %s", info.message)
+
+    def download_update(self) -> None:
+        from ...updater.downloader import UpdateError, download_update
+        info = self._update_info
+        if info is None:
+            return
+        self.b_download.setEnabled(False)
+        self.update_label.setText("Téléchargement en cours…")
+        folder = self.ctx.paths.data_dir / "updates"
+
+        def work():
+            try:
+                path = download_update(info.installer_url, info.sums_url, folder,
+                                       progress=lambda d, t: self._update_signals.progress.emit(d, t))
+                self._update_signals.downloaded.emit(path, "")
+            except (UpdateError, OSError) as exc:
+                self._update_signals.downloaded.emit(None, str(exc))
+            except Exception as exc:  # noqa: BLE001
+                self._update_signals.downloaded.emit(None, f"Erreur inattendue : {exc}")
+
+        threading.Thread(target=work, name="axiom-update-download", daemon=True).start()
+
+    def _update_progress(self, done: int, total: int) -> None:
+        mb = done / 1e6
+        self.update_label.setText(f"Téléchargement : {mb:.1f} Mo" + (f" / {total / 1e6:.1f} Mo" if total else ""))
+
+    def _update_downloaded(self, path, error: str) -> None:
+        self.b_download.setEnabled(True)
+        if path is None:
+            self.update_label.setText(f"Mise à jour impossible : {error}")
+            self.update_label.setStyleSheet(f"color: {P.ERROR};")
+            log.error("Mise à jour impossible : %s", error)
+            return
+        self.update_label.setText(f"Installateur vérifié (SHA-256) : {path}")
+        answer = QMessageBox.question(
+            self, "Installer la mise à jour",
+            f"La version {self._update_info.latest} a été téléchargée et vérifiée.\n\n"
+            "AXIOM va se fermer et lancer l'installateur. Vos paramètres et données sont conservés.\n\n"
+            "Installer maintenant ?")
+        if answer != QMessageBox.StandardButton.Yes:
+            self.update_label.setText(f"Installation reportée. Installateur conservé : {path}")
+            return
+        from ...updater.downloader import UpdateError, launch_installer
+        try:
+            launch_installer(path)
+        except (UpdateError, OSError) as exc:
+            self.update_label.setText(f"Lancement de l'installateur impossible : {exc}")
+            return
+        log.info("Installateur lancé, fermeture d'AXIOM.")
+        self.window().close()
 
     def on_shown(self) -> None:
         self.saved_label.setText("")

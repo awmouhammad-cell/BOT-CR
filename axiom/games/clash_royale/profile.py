@@ -27,7 +27,7 @@ CLASH_ROYALE = GameProfile(
     title_keywords=("clash royale",),
     portrait=True,
     planned_features={
-        "states": "V0.2", "cards": "V0.2", "elixir": "V0.2", "deck": "V0.2",
-        "units": "V0.3", "strategy": "V0.4", "tasks": "V0.5", "simulation": "V0.6",
+        "cards": "non implémenté", "elixir": "non implémenté", "deck": "non implémenté (saisie manuelle)",
+        "units": "non implémenté", "ocr": "non implémenté",
     },
 )

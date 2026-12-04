@@ -100,8 +100,8 @@ class HomePage(Page):
         metrics.setSpacing(12)
         self.t_uptime = StatTile("Fonctionnement")
         self.t_cfps = StatTile("FPS capture")
-        self.t_afps = StatTile("FPS analyse", "—", "analyse prévue en V0.2")
-        self.t_lat = StatTile("Latence vision", "—", "analyse prévue en V0.2")
+        self.t_afps = StatTile("Écran reconnu", "—", "aucun modèle entraîné")
+        self.t_lat = StatTile("Confiance", "—", "modèle d'écrans")
         self.t_cpu = StatTile("CPU")
         self.t_gpu = StatTile("GPU")
         self.t_ram = StatTile("RAM")
@@ -121,7 +121,8 @@ class HomePage(Page):
         self.btn_start.clicked.connect(self._start)
         self.btn_pause.clicked.connect(self._pause)
         self.btn_stop.clicked.connect(self._stop)
-        self.kv_last.set("decision", "Aucune — le moteur stratégique arrive en V0.4.", P.TEXT_DIM)
+        self.kv_last.set("decision", "Aucune dans le jeu réel (le moteur ne joue qu'en simulation, "
+                                     "page Stratégie).", P.TEXT_DIM)
 
     # -- actions -------------------------------------------------------------
     def _start(self) -> None:
@@ -221,11 +222,18 @@ class HomePage(Page):
         if sm is not None:
             snap = sm.current
             reason = snap.reason
-            if snap.state == GameState.UNKNOWN:
-                reason = "reconnaissance des écrans prévue en V0.2"
+            if snap.state == GameState.UNKNOWN and (ctx.classifier is None or not ctx.classifier.ready):
+                reason = "aucun modèle d'écrans entraîné (page Vision)"
             self.kv.set("gamestate", f"{snap.label} — {reason}",
                         P.WARNING if snap.state in (GameState.FROZEN, GameState.WINDOW_CLOSED) else P.TEXT_MUTED)
 
+        pred = ctx.last_prediction
+        if pred is not None and running:
+            self.t_afps.set(pred.label_fr, f"max {ctx.config.analysis.analysis_fps} analyses/s")
+            self.t_lat.set(f"{pred.confidence:.0%}", "votes des plus proches voisins")
+        else:
+            self.t_afps.set("—", "aucun modèle entraîné" if ctx.classifier is None else "capture arrêtée")
+            self.t_lat.set("—", "modèle d'écrans")
         self.t_uptime.set(fmt_duration(time.time() - ctx.started_at))
         self.t_cfps.set(f"{s.capture_fps:.0f}" if running else "—",
                         f"cible {ctx.config.capture.target_fps} FPS")

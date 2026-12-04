@@ -22,7 +22,7 @@ from .logo import app_icon, render_pixmap
 from .pages.data import MemoryPage, StatsPage
 from .pages.home import STATE_COLORS, HomePage
 from .pages.journal import JournalPage
-from .pages.planned import DeckPage, StrategyPage, TasksPage
+from .pages.game import DeckPage, StrategyPage, TasksPage
 from .pages.settings import SettingsPage
 from .pages.vision import VisionPage
 from .themes import palette as P
@@ -170,7 +170,7 @@ class MainWindow(QMainWindow):
         v.addStretch(1)
         game = QLabel(f"Jeu : {self.ctx.profile.display_name if self.ctx.profile else '—'}")
         game.setObjectName("SidebarFooter")
-        ver = QLabel(f"Version {__version__} · mode observation")
+        ver = QLabel(f"Version {__version__} · aucune action dans le jeu")
         ver.setObjectName("SidebarFooter")
         v.addWidget(game)
         v.addWidget(ver)
@@ -234,9 +234,31 @@ class MainWindow(QMainWindow):
         if frame is None or seq == self._last_seq:
             return
         self._last_seq = seq
+        self._classify(frame)
         page = self.current_page()
         if page.key in ("home", "vision"):
             page.on_frame(seq, frame)
+
+    def _classify(self, frame) -> None:
+        """Screen recognition with the user-trained model, throttled to analysis_fps."""
+        clf = self.ctx.classifier
+        cap = self.ctx.capture
+        if clf is None or not clf.ready or cap is None or cap.status().test_source:
+            self.ctx.last_prediction = None
+            return
+        now = time.monotonic()
+        if now < getattr(self, "_next_classify", 0.0):
+            return
+        self._next_classify = now + 1.0 / max(1, self.ctx.config.analysis.analysis_fps)
+        try:
+            pred = clf.predict(frame)
+        except Exception as exc:  # noqa: BLE001 - recognition errors are logged, not hidden
+            log.error("Reconnaissance d'écran impossible : %s", exc)
+            self.ctx.classifier = None
+            return
+        self.ctx.last_prediction = pred
+        if self.ctx.state_machine is not None:
+            self.ctx.state_machine.observe(StateObservation(pred.state, pred.confidence, "modèle d'écrans"))
 
     def _on_tick(self) -> None:
         self.watchdog.beat()
