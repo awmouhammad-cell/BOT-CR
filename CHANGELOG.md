@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.4.0] — Reconnaissance automatique (version de test)
+
+### Ajouté
+- Reconnaissance intégrée des écrans (menu, deck, boutique, combat, victoire, coffres) entraînée
+  sur des captures réelles ; précision mesurée en retirant chaque capture à son tour : 84 %.
+  Vos propres captures étiquetées s'y ajoutent.
+- Reconnaissance automatique du bouton Magasin, du bandeau « Affaires du jour », de la mention
+  « Récupéré ! » et des prix en or / gemmes : plus rien à sélectionner à la main.
+- Offre gratuite : AXIOM touche la première offre des Affaires du jour seulement si elle n'est ni
+  récupérée ni payante, confirme avec le bouton vert s'il n'affiche aucun prix, et ne déclare la
+  réussite que s'il voit « Récupéré ! ».
+- Image analysée : éléments reconnus encadrés en direct.
+
+### Retiré
+- Sélection manuelle des cibles (remplacée par la reconnaissance automatique).
+
+
 ## [0.3.0] — Offre gratuite de la boutique (version de test)
 
 ### Ajouté
