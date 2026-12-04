@@ -34,6 +34,8 @@ class UpdateInfo:
     message: str
     latest: str = ""
     url: str = ""
+    installer_url: str = ""
+    sums_url: str = ""
 
 
 def check_latest(timeout: float = 8.0) -> UpdateInfo:
@@ -54,6 +56,8 @@ def check_latest(timeout: float = 8.0) -> UpdateInfo:
         newer = is_newer(tag)
     except ValueError:
         return UpdateInfo("error", f"Version publiée illisible : {tag!r}", tag, url)
+    assets = {a.get("name"): a.get("browser_download_url", "") for a in data.get("assets") or []}
     if newer:
-        return UpdateInfo("available", f"Nouvelle version disponible : {tag}", tag, url)
+        return UpdateInfo("available", f"Nouvelle version disponible : {tag}", tag, url,
+                          assets.get("AXIOM-Setup.exe", ""), assets.get("SHA256SUMS.txt", ""))
     return UpdateInfo("up_to_date", f"AXIOM {__version__} est à jour.", tag, url)

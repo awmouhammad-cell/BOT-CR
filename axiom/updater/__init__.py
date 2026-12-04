@@ -1,7 +1,5 @@
 """AXIOM Updater.
 
-V0.1: version comparison and a manual "check for updates" against GitHub
-Releases (read-only HTTPS request). Download, SHA-256 verification and
-installation with user confirmation are planned for V0.8, together with the
-first tested release.
+Checks GitHub Releases, downloads the installer, verifies its SHA-256 against
+the published SHA256SUMS.txt and starts it only after the user confirms.
 """
