@@ -1,10 +1,9 @@
 name: Site (GitHub Pages)
 
+# The live site is served by GitHub Pages "deploy from branch" (root index.html redirects
+# to website/). This workflow is only needed if Pages is switched to "GitHub Actions" in
+# the repository settings, so it runs on demand.
 on:
-  push:
-    paths: ["index.html", "website/**", "assets/logos/**", ".github/workflows/pages.yml"]
-  release:
-    types: [published]
   workflow_dispatch:
 
 permissions:
