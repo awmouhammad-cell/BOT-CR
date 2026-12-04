@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.1.0] — Fondation (non publiée)
+## [0.1.0] — Fondation (version de test)
 
 ### Ajouté
 - Architecture modulaire : Core (cycle de vie, configuration, événements, journaux, erreurs),
@@ -24,3 +24,7 @@
   (Ctrl+Maj+X), instance unique.
 - Outils `--diagnose` et `--capture-test`.
 - Scripts de build PyInstaller / Inno Setup, CI GitHub Actions (Linux + Windows).
+- Publication automatique de `AXIOM-Setup.exe` et `AXIOM-Portable.zip` sur GitHub Releases,
+  après tests de l'exécutable et de l'installateur sous Windows.
+- Page de téléchargement minimale (GitHub Pages) : logo, version, bouton de téléchargement
+  alimenté uniquement par les vraies versions publiées.

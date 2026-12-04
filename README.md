@@ -20,10 +20,23 @@ L'architecture est modulaire (profils de jeu) pour accueillir d'autres jeux plus
   simulateur indépendant (V0.6).
 - Aucune donnée inventée : ce qui n'est pas implémenté est affiché comme tel.
 
-## Lancer AXIOM depuis le code source (Windows)
+## Télécharger et installer
 
-Prérequis : Windows 10 (1903+) ou 11, [Python 3.12 64 bits](https://www.python.org/downloads/)
-(cocher « Add python.exe to PATH »), Git.
+👉 **https://awmouhammad-cell.github.io/BOT-CR/** — ou directement sur
+[GitHub Releases](https://github.com/awmouhammad-cell/BOT-CR/releases).
+
+1. Téléchargez **AXIOM-Setup.exe** et lancez-le (Windows 10/11 64 bits, rien d'autre à installer).
+2. Si Windows SmartScreen s'affiche (l'exécutable n'est pas signé) :
+   **Informations complémentaires → Exécuter quand même**.
+3. Lancez AXIOM depuis le raccourci du bureau ou le menu Démarrer.
+
+Variante sans installation : **AXIOM-Portable.zip** → décompresser → `AXIOM.exe`.
+
+Les versions actuelles sont des **versions de test** : chaque fichier est compilé et testé
+automatiquement sous Windows avant publication (démarrage, installation, désinstallation),
+mais l'ensemble n'est pas encore validé avec le jeu. Protocole : [docs/TESTS-PC.md](docs/TESTS-PC.md).
+
+## Lancer depuis le code source (développeurs)
 
 ```powershell
 git clone https://github.com/awmouhammad-cell/BOT-CR.git
@@ -31,14 +44,8 @@ cd BOT-CR
 powershell -ExecutionPolicy Bypass -File scripts\run_dev.ps1
 ```
 
-Le script crée un environnement virtuel `.venv`, installe les dépendances et lance AXIOM.
-Ensuite : `.\.venv\Scripts\python.exe main.py`.
-
-Options : `--no-splash`, `--debug`, `--test-source` (images synthétiques, pour vérifier
-l'interface sans le jeu), `--diagnose` (rapport de détection), `--capture-test [s]`
-(mesure chaque méthode de capture), `--home <dossier>` (mode portable).
-
-Le protocole de test complet est dans [docs/TESTS-PC.md](docs/TESTS-PC.md).
+Options de `AXIOM.exe` / `main.py` : `--no-splash`, `--debug`, `--test-source`, `--diagnose`,
+`--capture-test [s]`, `--home <dossier>`.
 
 ## Technologies
 
@@ -66,6 +73,7 @@ Ces dossiers ne sont jamais supprimés par une mise à jour ou une désinstallat
 .\.venv\Scripts\python.exe -m pytest -v          # tests
 python scripts\generate_assets.py                  # logos SVG/PNG/ICO
 powershell -File scripts\build.ps1 [-Installer]    # AXIOM.exe, version portable, installateur
+git tag v0.1.0 && git push origin v0.1.0           # CI : build + tests + publication sur Releases
 ```
 
 Structure : voir [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

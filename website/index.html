@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AXIOM — Télécharger</title>
+<link rel="icon" href="axiom.svg" type="image/svg+xml">
+<style>
+  :root { --bg:#0B0B12; --card:#1B1928; --border:#2A2640; --violet:#8B5CF6; --violet2:#A78BFA;
+          --text:#F5F3FF; --muted:#A1A1B5; --warn:#F59E0B; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+         background: radial-gradient(600px 400px at 30% 20%, rgba(139,92,246,.22), transparent 70%),
+                     radial-gradient(500px 400px at 80% 85%, rgba(139,92,246,.14), transparent 70%), var(--bg);
+         color:var(--text); font-family:"Segoe UI Variable Text","Segoe UI",Inter,system-ui,sans-serif; }
+  main { width:min(520px, 92vw); text-align:center; padding:48px 36px; background:rgba(27,25,40,.75);
+         border:1px solid var(--border); border-radius:22px; box-shadow:0 20px 60px rgba(0,0,0,.45); }
+  img.logo { width:120px; height:120px; filter: drop-shadow(0 0 24px rgba(139,92,246,.45)); }
+  h1 { margin:14px 0 4px; font-size:40px; letter-spacing:12px; padding-left:12px;
+       background:linear-gradient(90deg,var(--text),var(--violet2)); -webkit-background-clip:text;
+       background-clip:text; color:transparent; }
+  .slogan { color:var(--muted); letter-spacing:3px; font-size:14px; margin:0 0 28px; }
+  .version { color:var(--muted); font-size:14px; margin-bottom:18px; min-height:20px; }
+  .badge { display:inline-block; margin-left:6px; padding:2px 8px; border-radius:10px; font-size:12px;
+           color:#0B0B12; background:var(--warn); }
+  a.btn, span.btn { display:block; padding:15px 20px; border-radius:12px; font-size:17px; font-weight:600;
+           text-decoration:none; color:var(--text); transition:transform .15s, box-shadow .15s; }
+  a.primary { background:linear-gradient(135deg,#9D74F8,#7C3AED); border:1px solid var(--violet2); }
+  a.primary:hover { transform:translateY(-2px); box-shadow:0 10px 28px rgba(139,92,246,.45); }
+  span.disabled { background:#241f36; color:var(--muted); border:1px solid var(--border); }
+  a.secondary { margin-top:10px; font-size:14px; font-weight:500; border:1px solid var(--border); }
+  a.secondary:hover { border-color:var(--violet2); }
+  .hint { color:var(--muted); font-size:12.5px; line-height:1.5; margin-top:18px; }
+  .links { margin-top:22px; font-size:13px; }
+  .links a { color:var(--violet2); }
+</style>
+</head>
+<body>
+<main>
+  <img class="logo" src="axiom.svg" alt="Logo AXIOM">
+  <h1>AXIOM</h1>
+  <p class="slogan">Observe. Think. Adapt.</p>
+  <div class="version" id="version">Recherche de la dernière version…</div>
+  <div id="download"><span class="btn disabled">Chargement…</span></div>
+  <p class="hint" id="hint" hidden>Windows 10/11 64 bits. Au premier lancement, si Windows SmartScreen
+    s'affiche (application non signée) : <b>Informations complémentaires → Exécuter quand même</b>.</p>
+  <div class="links"><a href="https://github.com/awmouhammad-cell/BOT-CR/releases">Toutes les versions sur GitHub Releases</a></div>
+</main>
+<script>
+// Links come only from the GitHub Releases API: no release, no download button.
+const REPO = "awmouhammad-cell/BOT-CR";
+const $ = (id) => document.getElementById(id);
+fetch(`https://api.github.com/repos/${REPO}/releases?per_page=10`)
+  .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then((releases) => {
+    const rel = releases.find((r) => !r.draft && r.assets.some((a) => a.name === "AXIOM-Setup.exe"));
+    if (!rel) {
+      $("version").textContent = "Aucune version publiée pour le moment.";
+      $("download").innerHTML = '<span class="btn disabled">Téléchargement bientôt disponible</span>';
+      return;
+    }
+    const setup = rel.assets.find((a) => a.name === "AXIOM-Setup.exe");
+    const portable = rel.assets.find((a) => a.name === "AXIOM-Portable.zip");
+    const mb = (a) => (a.size / 1048576).toFixed(0) + " Mo";
+    $("version").innerHTML = `Version ${rel.tag_name.replace(/^v/, "")}` +
+      (rel.prerelease ? '<span class="badge">version de test</span>' : "");
+    let html = `<a class="btn primary" href="${setup.browser_download_url}">Télécharger pour Windows (${mb(setup)})</a>`;
+    if (portable) html += `<a class="btn secondary" href="${portable.browser_download_url}">Version portable sans installation (.zip, ${mb(portable)})</a>`;
+    $("download").innerHTML = html;
+    $("hint").hidden = false;
+  })
+  .catch(() => {
+    $("version").textContent = "Impossible de joindre GitHub pour le moment.";
+    $("download").innerHTML = '<a class="btn secondary" href="https://github.com/awmouhammad-cell/BOT-CR/releases">Ouvrir GitHub Releases</a>';
+  });
+</script>
+</body>
+</html>

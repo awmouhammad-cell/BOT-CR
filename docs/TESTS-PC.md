@@ -5,18 +5,14 @@ le résultat et transmettez les éléments demandés dans « À me transmettre �
 
 ## 0. Installation (une fois)
 
-1. Installez [Python 3.12 64 bits](https://www.python.org/downloads/) en cochant
-   « Add python.exe to PATH ».
-2. Dans PowerShell :
+1. Ouvrez https://awmouhammad-cell.github.io/BOT-CR/ et cliquez sur **Télécharger pour Windows**.
+2. Lancez **AXIOM-Setup.exe**. Si SmartScreen s'affiche : **Informations complémentaires →
+   Exécuter quand même**.
+3. Lancez AXIOM depuis le raccourci du bureau.
 
-```powershell
-git clone https://github.com/awmouhammad-cell/BOT-CR.git
-cd BOT-CR
-git checkout claude/gallant-euler-ekyosk
-powershell -ExecutionPolicy Bypass -File scripts\run_dev.ps1
-```
-
-Attendu : l'animation de lancement s'affiche, puis la fenêtre principale.
+Pour les commandes ci-dessous, ouvrez PowerShell dans le dossier d'installation
+(par défaut `C:\Program Files\AXIOM`) et remplacez `.\.venv\Scripts\python.exe main.py`
+par `.\AXIOM.exe`. Les rapports s'enregistrent dans `%LOCALAPPDATA%\AXIOM\diagnostics`.
 
 ## 1. Animation et interface (sans le jeu)
 
