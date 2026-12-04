@@ -138,9 +138,12 @@ class VideoView(QWidget):
     """
 
     clicked = Signal()
+    rect_selected = Signal(int, int, int, int)  # x, y, w, h in frame pixels
 
     def __init__(self, placeholder: str = "Aucune image", parent=None):
         super().__init__(parent)
+        self.select_mode = False
+        self._drag: tuple[QPointF, QPointF] | None = None
         self._image: QImage | None = None
         self._frame_size = (0, 0)
         self.placeholder = placeholder
@@ -212,6 +215,11 @@ class VideoView(QWidget):
                         p.setPen(QColor("#0B0B12"))
                         p.drawText(QRectF(r.x() + 4, r.y() - 18, 400, 18),
                                    Qt.AlignmentFlag.AlignVCenter, text)
+        if self._drag is not None:
+            a, b = self._drag
+            p.setPen(QPen(QColor(P.SECONDARY), 2, Qt.PenStyle.DashLine))
+            p.setBrush(QColor(167, 139, 250, 40))
+            p.drawRect(QRectF(a, b).normalized())
         if self.badge:
             f = QFont(self.font())
             f.setBold(True)
@@ -228,7 +236,35 @@ class VideoView(QWidget):
             p.drawText(r, Qt.AlignmentFlag.AlignCenter, self.badge)
         p.end()
 
+    def _to_frame(self, pt: QPointF) -> tuple[int, int]:
+        t = self._target_rect()
+        w, h = self._frame_size
+        x = (pt.x() - t.x()) * w / max(1.0, t.width())
+        y = (pt.y() - t.y()) * h / max(1.0, t.height())
+        return int(max(0, min(w, x))), int(max(0, min(h, y)))
+
+    def mousePressEvent(self, e) -> None:
+        if self.select_mode and self._image is not None:
+            p = e.position()
+            self._drag = (p, p)
+            self.update()
+        super().mousePressEvent(e)
+
+    def mouseMoveEvent(self, e) -> None:
+        if self._drag is not None:
+            self._drag = (self._drag[0], e.position())
+            self.update()
+        super().mouseMoveEvent(e)
+
     def mouseReleaseEvent(self, e) -> None:
+        if self._drag is not None:
+            (x1, y1), (x2, y2) = self._to_frame(self._drag[0]), self._to_frame(e.position())
+            self._drag = None
+            x, y, w, h = min(x1, x2), min(y1, y2), abs(x2 - x1), abs(y2 - y1)
+            self.overlays = [((x, y, w, h), "sélection", P.SECONDARY)]
+            self.update()
+            if w >= 4 and h >= 4:
+                self.rect_selected.emit(x, y, w, h)
         self.clicked.emit()
         super().mouseReleaseEvent(e)
 

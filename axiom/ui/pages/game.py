@@ -381,6 +381,11 @@ class StrategyPage(Page):
 
 
 # ======================================================================================
+class _ActionSignals(QObject):
+    event = Signal(str)
+    finished = Signal(object)
+
+
 class TasksPage(Page):
     title = "Tâches quotidiennes"
     subtitle = "Liste guidée pour le jeu réel ; exécution automatique uniquement dans le jeu simulé."
@@ -393,10 +398,10 @@ class TasksPage(Page):
         self._manager_cls = TaskManager
 
         self.body.addWidget(Banner(
-            "Dans le vrai jeu, AXIOM ne clique jamais : il vous donne la liste des tâches et les "
-            "étapes à suivre. L'exécution automatique ne se fait que dans un jeu simulé par AXIOM, "
-            "pour tester le fonctionnement. La détection automatique des récompenses à l'écran "
-            "n'est pas encore disponible.", "info", "Aucune action dans le jeu réel"))
+            "Par défaut, AXIOM ne clique jamais dans le vrai jeu : il donne la liste des tâches à "
+            "suivre et peut les exécuter dans un jeu simulé. Une seule action réelle existe, "
+            "désactivée par défaut : récupérer l'offre gratuite de la boutique, à partir des "
+            "boutons que vous lui avez appris.", "info", "Actions dans le jeu réel : sur autorisation"))
 
         safety = Card("Règles de sécurité (permanentes)")
         for text in ("Aucun achat avec de l'argent réel — jamais.",
@@ -435,8 +440,9 @@ class TasksPage(Page):
         self.sim_table = make_table(["Tâche", "Activée", "État", "Tentatives", "Détail"])
         sim.add(self.sim_table)
         self.body.addWidget(sim)
+        self._build_real_actions()
 
-        hist = Card("Historique des tâches (simulation)")
+        hist = Card("Historique des tâches")
         self.hist_table = make_table(["Date", "Tâche", "État", "Détail"])
         hist.add(self.hist_table)
         self.body.addWidget(hist)
@@ -484,6 +490,165 @@ class TasksPage(Page):
                                    text + "\n\nCette dépense concerne uniquement le jeu simulé.")
         return ans == QMessageBox.StandardButton.Yes
 
+    # -- real game actions (opt-in) -------------------------------------------------------
+    def _build_real_actions(self) -> None:
+        from ...actions.targets import TARGETS, TargetStore
+        self.targets = TargetStore(self.ctx.paths.models_dir / "targets")
+        self._act_signals = _ActionSignals()
+        self._act_signals.event.connect(self._act_event)
+        self._act_signals.finished.connect(self._act_finished)
+        self._runner = None
+        card = Card("Jeu réel : récupérer l'offre gratuite de la boutique (facultatif)",
+                    "AXIOM ouvre le Magasin, descend jusqu'à l'offre gratuite que vous lui avez montrée "
+                    "et la récupère. Il ne touche que les cibles apprises (page Vision), et seulement "
+                    "quand il les reconnaît nettement. Aucune étape ne peut dépenser de gemmes ou "
+                    "d'argent. Arrêt : touche Échap, ou bougez la souris.")
+        card.add(label("⚠  Automatiser des clics dans Clash Royale est contraire aux conditions de "
+                       "Supercell : votre compte peut être sanctionné. Vous en prenez le risque.",
+                       "Muted", wrap=True)).setStyleSheet(f"color: {P.WARNING};")
+        row = QHBoxLayout()
+        self.chk_real = QCheckBox("Autoriser les actions dans le jeu réel")
+        self.chk_real.setChecked(self.ctx.config.actions.real_enabled)
+        self.chk_real.toggled.connect(self._toggle_real)
+        row.addWidget(self.chk_real)
+        row.addWidget(label("Défilement :", "Muted"))
+        self.scroll_combo = QComboBox()
+        self.scroll_combo.addItem("Glisser (comme un doigt)", "drag")
+        self.scroll_combo.addItem("Molette de la souris", "wheel")
+        self.scroll_combo.setCurrentIndex(max(0, self.scroll_combo.findData(self.ctx.config.actions.scroll_method)))
+        self.scroll_combo.currentIndexChanged.connect(self._scroll_changed)
+        row.addWidget(self.scroll_combo)
+        row.addStretch(1)
+        card.body.addLayout(row)
+        row2 = QHBoxLayout()
+        self.b_test = QPushButton(icon("search", P.TEXT), " Tester (sans cliquer)")
+        self.b_real = QPushButton(icon("play", P.TEXT), " Récupérer le gratuit maintenant")
+        self.b_real.setObjectName("Primary")
+        self.b_stop = QPushButton(icon("stop", P.TEXT), " Arrêter")
+        self.b_stop.setEnabled(False)
+        self.b_test.clicked.connect(lambda: self.run_real(dry=True))
+        self.b_real.clicked.connect(lambda: self.run_real(dry=False))
+        self.b_stop.clicked.connect(self.stop_real)
+        for b in (self.b_test, self.b_real, self.b_stop):
+            row2.addWidget(b)
+        row2.addStretch(1)
+        card.body.addLayout(row2)
+        self.act_status = label("", "Muted", wrap=True)
+        card.add(self.act_status)
+        self.act_log = make_table(["Heure", "Étape"])
+        card.add(self.act_log)
+        self._act_rows: list[list] = []
+        self.body.addWidget(card)
+        self._target_names = {k: v[0] for k, v in TARGETS.items()}
+        self._refresh_real()
+
+    def _refresh_real(self) -> None:
+        st = self.targets.all()
+        missing = [self._target_names[k] for k in ("shop_tab", "free_offer") if st.get(k) is None]
+        running = self._runner is not None
+        self.b_test.setEnabled(not running and not missing)
+        self.b_real.setEnabled(not running and not missing and self.ctx.config.actions.real_enabled)
+        self.b_stop.setEnabled(running)
+        if missing:
+            self.act_status.setText("À apprendre d'abord (page Vision → Cibles des actions) : "
+                                    + ", ".join(missing) + ".")
+        elif not running and not self.act_status.text().startswith("Résultat"):
+            self.act_status.setText("Cibles prêtes. Démarrez la capture du jeu, puis testez.")
+
+    def _toggle_real(self, on: bool) -> None:
+        if on:
+            ans = QMessageBox.warning(
+                self, "Actions dans le jeu réel",
+                "AXIOM va pouvoir cliquer dans Clash Royale à votre place (offre gratuite de la "
+                "boutique uniquement).\n\nCe type d'automatisation est contraire aux conditions "
+                "d'utilisation de Supercell : votre compte peut être suspendu ou banni.\n\n"
+                "AXIOM ne dépense jamais de gemmes ni d'argent.\n\nActiver quand même ?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No)
+            if ans != QMessageBox.StandardButton.Yes:
+                self.chk_real.blockSignals(True)
+                self.chk_real.setChecked(False)
+                self.chk_real.blockSignals(False)
+                return
+        self.ctx.config.actions.real_enabled = on
+        self.ctx.save_config()
+        log.log(TASK, "Actions dans le jeu réel %s.", "AUTORISÉES" if on else "désactivées")
+        self._refresh_real()
+
+    def _scroll_changed(self) -> None:
+        self.ctx.config.actions.scroll_method = self.scroll_combo.currentData()
+        self.ctx.save_config()
+
+    def _frames(self):
+        cap = self.ctx.capture
+        if cap is None or not cap.running:
+            return None, None
+        st = cap.status()
+        if st.test_source:
+            return None, None
+        _seq, frame, _ts = cap.latest()
+        return frame, st.window
+
+    @staticmethod
+    def _rects(window):
+        try:
+            from ...capture import win32
+            return win32.client_rect_screen(window.hwnd), win32.window_rect(window.hwnd)
+        except Exception:  # noqa: BLE001
+            return getattr(window, "client_rect", None), getattr(window, "rect", None)
+
+    def run_real(self, dry: bool) -> None:
+        from ...actions.input import ActionError, DryRunInput, WinInput
+        from ...actions.routines import RoutineRunner
+        if self._runner is not None:
+            return
+        frame, window = self._frames()
+        if frame is None:
+            self.act_status.setText("Aucune image du jeu : démarrez la capture depuis l'Accueil "
+                                    "(la source de test ne compte pas).")
+            return
+        if not dry and not self.ctx.config.actions.real_enabled:
+            return
+        try:
+            backend = DryRunInput() if dry else WinInput()
+        except ActionError as exc:
+            self.act_status.setText(str(exc))
+            return
+        self._act_rows = []
+        self._runner = RoutineRunner(self.targets, self._frames, backend, self._rects,
+                                     on_event=self._act_signals.event.emit,
+                                     scroll_method=self.ctx.config.actions.scroll_method)
+        self.act_status.setText("Mode test : aucun clic envoyé…" if dry else
+                                "En cours… (Échap ou bouger la souris pour arrêter)")
+        self._refresh_real()
+        runner = self._runner
+        threading.Thread(target=lambda: self._act_signals.finished.emit(runner.run()),
+                         name="axiom-real-actions", daemon=True).start()
+
+    def stop_real(self) -> None:
+        if self._runner is not None:
+            self._runner.cancel.set()
+
+    def _act_event(self, text: str) -> None:
+        self._act_rows.insert(0, [time.strftime("%H:%M:%S"), text])
+        fill_table(self.act_log, self._act_rows[:40])
+
+    def _act_finished(self, rep) -> None:
+        self._runner = None
+        mode = "test" if rep.dry_run else "jeu réel"
+        self.act_status.setText(f"Résultat ({mode}) : {rep.outcome}"
+                                + (f" — {rep.error}" if rep.error else "")
+                                + f" · {len(rep.clicks)} clic(s){' simulé(s)' if rep.dry_run else ''} "
+                                  f"en {rep.duration_s:.1f} s")
+        if self.ctx.db is not None:
+            try:
+                self.ctx.db.add_task_event("free_offer", "test" if rep.dry_run else "real", rep.outcome,
+                                           " | ".join(rep.steps)[:2000])
+            except Exception:  # noqa: BLE001
+                log.exception("Historique non enregistré")
+        self._refresh_history()
+        self._refresh_real()
+
     def run_simulation(self) -> None:
         from ...tasks.simgame import SimCard, SimGameState, SimulatedGame
         rng = random.Random(time.time_ns())
@@ -524,3 +689,4 @@ class TasksPage(Page):
 
     def on_shown(self) -> None:
         self._refresh_history()
+        self._refresh_real()

@@ -170,7 +170,7 @@ class MainWindow(QMainWindow):
         v.addStretch(1)
         game = QLabel(f"Jeu : {self.ctx.profile.display_name if self.ctx.profile else '—'}")
         game.setObjectName("SidebarFooter")
-        ver = QLabel(f"Version {__version__} · aucune action dans le jeu")
+        ver = QLabel(f"Version {__version__}")
         ver.setObjectName("SidebarFooter")
         v.addWidget(game)
         v.addWidget(ver)
@@ -306,7 +306,10 @@ class MainWindow(QMainWindow):
 
     # -- lifecycle -------------------------------------------------------------------
     def emergency_stop(self) -> None:
-        log.warning("ARRÊT D'URGENCE demandé (Ctrl+Maj+X) : capture arrêtée.")
+        log.warning("ARRÊT D'URGENCE demandé (Ctrl+Maj+X) : actions et capture arrêtées.")
+        tasks = self.pages.get("tasks")
+        if tasks is not None and hasattr(tasks, "stop_real"):
+            tasks.stop_real()
         if self.ctx.capture:
             self.ctx.capture.stop()
 
