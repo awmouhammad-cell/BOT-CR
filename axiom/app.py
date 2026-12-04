@@ -49,6 +49,11 @@ def build_context(args: argparse.Namespace) -> AppContext:
 
 
 def run_cli_tool(ctx: AppContext, args: argparse.Namespace) -> int:
+    for stream in (sys.stdout, sys.stderr):  # accents in the Windows console
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
     from .core import startup
     for step in startup.default_steps():
         if step.key == "sysmon":
