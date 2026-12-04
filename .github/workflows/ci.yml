@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: System libraries for Qt (offscreen)
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -v
+        env: { QT_QPA_PLATFORM: offscreen }
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements-dev.txt
+      - name: Tests (including real Windows capture tests)
+        run: python -m pytest -v -s
+      - name: Diagnostic CLI smoke test
+        run: python main.py --diagnose --home "$env:RUNNER_TEMP\axiom-home"
+      - name: Build AXIOM.exe (PyInstaller)
+        run: python -m PyInstaller axiom.spec --noconfirm --clean
+      - name: Frozen executable smoke test
+        shell: pwsh
+        run: |
+          $p = Start-Process dist\AXIOM\AXIOM.exe -ArgumentList "--diagnose","--home","$env:RUNNER_TEMP\axiom-exe" -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "AXIOM.exe --diagnose exit code $($p.ExitCode)" }
+          Get-ChildItem -Recurse "$env:RUNNER_TEMP\axiom-exe\data\diagnostics"
+      - name: Upload build (CI artefact only, not a release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: AXIOM-windows-untested-build
+          path: dist/AXIOM
+          retention-days: 14
