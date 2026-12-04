@@ -1,5 +1,6 @@
-"""AXIOM Simulation - NOT IMPLEMENTED YET (planned for V0.6).
+"""AXIOM independent simulator.
 
-All autonomous actions will be executed and evaluated only in this
-independent simulator, never in the real game.
+``arena`` is a simplified two-lane real-time battle (approximate unit
+statistics), ``agents`` holds baseline opponents and ``evaluate`` runs series
+of matches. All autonomous play happens here, never in the real game.
 """

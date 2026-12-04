@@ -50,3 +50,27 @@ def test_export_and_clear(tmp_path):
     assert db.clear_table("error_events") == 1
     db.clear_table("app_sessions")
     assert db.stats()["app_sessions"] == 1  # current session kept
+
+
+def test_upgrade_from_v1_keeps_data_and_backs_up(tmp_path, monkeypatch):
+    import axiom.memory.database as m
+    monkeypatch.setattr(m, "MIGRATIONS", m.MIGRATIONS[:1])
+    monkeypatch.setattr(m, "LATEST_VERSION", 1)
+    db = m.Database(tmp_path / "a.db")
+    db.migrate()
+    db.add_dataset_capture("clash_royale", "/x.png", 1, 1, "wgc")
+    db.close()
+    monkeypatch.undo()
+    db = Database(tmp_path / "a.db")
+    assert db.migrate() == list(range(2, LATEST_VERSION + 1))
+    assert (tmp_path / "a.v1.bak").exists()
+    assert db.stats()["dataset_captures"] == 1
+    db.add_sim_run({"style": "balanced", "opponent": "random", "deck": [], "opponent_deck": [],
+                    "matches": 1, "wins": 1, "losses": 0, "draws": 0, "avg_duration_s": 100,
+                    "avg_decision_ms": 0.1, "max_decision_ms": 0.2},
+                   [{"seed": 0, "winner": 0, "crowns": (1, 0), "duration_s": 100, "plays": ["knight"]}])
+    assert db.sim_summary()["win_rate"] == 1.0
+    assert db.sim_card_stats()[0]["card"] == "knight"
+    assert db.clear_table("sim_runs") == 1
+    assert db.query("SELECT COUNT(*) AS n FROM sim_matches")[0]["n"] == 0
+    db.close()

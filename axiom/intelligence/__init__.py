@@ -1,5 +1,11 @@
-"""AXIOM Intelligence - NOT IMPLEMENTED YET (planned for V0.4).
+"""AXIOM Intelligence.
 
-Will contain the rule/score/priority based decision engine with explanations.
-Nothing in V0.1 produces strategic decisions; the UI says so explicitly.
+- ``situation``: observations (what is seen) kept apart from estimates
+  (opponent elixir and cycle);
+- ``engine``: rule/score based strategy engine with French explanations and
+  confidence levels, six styles;
+- ``deck``: rule-based deck analysis.
+
+The engine only proposes plays. They are executed in the simulator, never in
+the real game. Nothing here is a trained model.
 """
