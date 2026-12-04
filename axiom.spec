@@ -7,7 +7,8 @@ ROOT = Path(SPECPATH)
 a = Analysis(
     [str(ROOT / "main.py")],
     pathex=[str(ROOT)],
-    datas=[(str(ROOT / "assets"), "assets")],
+    datas=[(str(ROOT / "assets"), "assets"),
+           (str(ROOT / "axiom" / "games" / "clash_royale" / "cards.json"), "axiom/games/clash_royale")],
     hiddenimports=["windows_capture", "pynvml"],
     excludes=["tkinter", "matplotlib", "PySide6.QtWebEngineCore", "PySide6.QtWebEngineWidgets",
               "PySide6.Qt3DCore", "PySide6.QtQuick", "PySide6.QtQml", "PySide6.QtPdf"],

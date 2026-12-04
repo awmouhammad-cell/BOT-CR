@@ -23,6 +23,9 @@ CONFIG_SCHEMA_VERSION = 1
 CAPTURE_METHODS = ("auto", "wgc", "printwindow", "screen", "test")
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING")
 STRATEGY_STYLES = ("balanced", "defensive", "aggressive", "counter", "economy", "adaptive")
+SIM_OPPONENTS = ("random", "rusher", "axiom")
+DEFAULT_DECK = ("hog_rider", "musketeer", "valkyrie", "fireball", "the_log", "ice_spirit",
+                "cannon", "skeletons")
 TASK_CATEGORIES = ("daily_gift", "rewards", "chests", "missions", "events", "pass", "upgrades")
 
 
@@ -60,7 +63,8 @@ class LoggingConfig:
 @dataclass
 class SimulationConfig:
     speed: float = 1.0
-    max_matches: int = 100
+    max_matches: int = 20
+    opponent: str = "rusher"
 
 
 @dataclass
@@ -76,6 +80,9 @@ class TasksConfig:
 @dataclass
 class StrategyConfig:
     style: str = "balanced"
+    # Deck used by the simulator and the Deck page. Chosen by the user; it is
+    # not read from the game (card recognition is not implemented).
+    deck: list = field(default_factory=lambda: list(DEFAULT_DECK))
 
 
 @dataclass
@@ -128,7 +135,9 @@ class AppConfig:
 
         s = self.simulation
         s.speed = float(_clamp(s.speed, 0.1, 100.0))
-        s.max_matches = int(_clamp(s.max_matches, 1, 100000))
+        s.max_matches = int(_clamp(s.max_matches, 1, 500))
+        if s.opponent not in SIM_OPPONENTS:
+            s.opponent = "rusher"
 
         t = self.tasks
         cats = {k: bool(v) for k, v in (t.enabled_categories or {}).items() if k in TASK_CATEGORIES}
@@ -139,6 +148,10 @@ class AppConfig:
 
         if self.strategy.style not in STRATEGY_STYLES:
             self.strategy.style = "balanced"
+        d = self.strategy.deck
+        if (not isinstance(d, list) or len(d) != 8 or len(set(map(str, d))) != 8
+                or not all(isinstance(x, str) for x in d)):
+            self.strategy.deck = list(DEFAULT_DECK)
 
         i = self.interface
         if i.language not in ("fr",):
