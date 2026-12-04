@@ -2,7 +2,7 @@ name: Site (GitHub Pages)
 
 on:
   push:
-    paths: ["website/**", "assets/logos/**", ".github/workflows/pages.yml"]
+    paths: ["index.html", "website/**", "assets/logos/**", ".github/workflows/pages.yml"]
   release:
     types: [published]
   workflow_dispatch:
@@ -26,9 +26,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Assemble site
         run: |
-          mkdir -p _site
-          cp website/index.html _site/
-          cp assets/logos/axiom.svg assets/logos/axiom-256.png _site/
+          mkdir -p _site/website _site/assets/logos
+          cp index.html _site/
+          cp website/index.html _site/website/
+          cp assets/logos/axiom.svg assets/logos/axiom-256.png _site/assets/logos/
       - uses: actions/configure-pages@v5
         with: { enablement: true }
       - uses: actions/upload-pages-artifact@v3
