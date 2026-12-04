@@ -1,6 +1,7 @@
-"""AXIOM Tasks - NOT IMPLEMENTED YET (planned for V0.5).
+"""AXIOM daily tasks.
 
-Daily tasks, rewards, shop and upgrade analysis. V0.1 only stores the user's
-category preferences and the safety rules (no real-money purchase, no gem
-spending, confirmation required for any spending).
+``manager`` runs tasks only in an environment declaring itself a simulation
+(``simgame``) and otherwise produces a manual checklist for the real game.
+Gems and real money are never spent; gold spending needs confirmation and a
+budget. ``upgrades`` ranks card upgrades.
 """
