@@ -10,6 +10,11 @@ from axiom.ui import logo
 def ctx(tmp_path):
     c = build_context(parse_args(["--home", str(tmp_path), "--test-source"]))
     yield c
+    from PySide6.QtWidgets import QApplication
+    for w in QApplication.topLevelWidgets():  # destroy windows before the next test
+        w.close()
+        w.deleteLater()
+    QApplication.processEvents()
     if c.capture:
         c.capture.stop()
     if c.db:

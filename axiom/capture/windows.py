@@ -113,11 +113,13 @@ class Win32WindowProvider:
                 visible = bool(w.IsWindowVisible(hwnd))
                 if not include_hidden and not visible:
                     continue
-                title = w.window_text(hwnd)
-                if not title and not include_hidden:
-                    continue
+                # PID first: GetWindowText on a window of *this* process sends a
+                # cross-thread WM_GETTEXT to the Qt thread, which must be avoided.
                 pid = w.window_pid(hwnd)
                 if pid == self._own_pid:
+                    continue
+                title = w.window_text(hwnd)
+                if not title and not include_hidden:
                     continue
                 name, exe = self._process(pid)
                 result.append(WindowInfo(
