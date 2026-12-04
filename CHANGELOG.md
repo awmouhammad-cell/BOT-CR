@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.2.0] — Intelligence en simulation (version de test)
+
+### Ajouté
+- Base de connaissances locale de 66 cartes (coût, type, cibles, rôles) extensible par
+  `cards_custom.json` ; les valeurs de simulation sont marquées APPROXIMATIVES.
+- Analyse de deck par règles : coût moyen, cycle, archétype, conditions de victoire, forces,
+  faiblesses, synergies. Le deck est choisi manuellement (page Deck).
+- Moteur stratégique à base de règles et de scores, 6 styles, avec explication en français et
+  niveau de confiance pour chaque décision ; observations séparées des estimations (élixir et
+  cycle adverses).
+- Simulateur de combat indépendant (deux voies, élixir, cycle, double/triple élixir,
+  prolongation) et évaluation contre des bots de référence ; résultats enregistrés.
+- Tâches quotidiennes : liste guidée pour le jeu réel ; exécution automatique uniquement dans
+  un jeu simulé (reprises, délais, limite d'actions, budget d'or, confirmation, gemmes bloquées).
+- Priorisation des améliorations de cartes.
+- Reconnaissance des écrans apprise sur les captures étiquetées par l'utilisateur
+  (k plus proches voisins, précision mesurée par validation croisée), branchée sur la
+  machine à états.
+- Statistiques de simulation : parties, victoires/défaites/nuls, durée, temps de décision,
+  performance par carte.
+- Mise à jour : téléchargement depuis GitHub Releases, vérification SHA-256, installation après
+  confirmation.
+- Base de données : migration v2 (simulations, historique des tâches).
+
+### Modifié
+- Les pages Deck, Stratégie et Tâches ne sont plus des maquettes.
+
+
 ## [0.1.0] — Fondation (version de test)
 
 ### Ajouté

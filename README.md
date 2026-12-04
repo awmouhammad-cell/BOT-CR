@@ -8,16 +8,19 @@ reconnaîtra progressivement ce qui s'y passe, mémorisera ses observations et p
 décisions expliquées. Premier jeu pris en charge : **Clash Royale sur Google Play Jeux pour PC**.
 L'architecture est modulaire (profils de jeu) pour accueillir d'autres jeux plus tard.
 
-> **État actuel : V0.1 (fondation).** AXIOM capture et affiche le jeu en direct, mais ne
-> reconnaît encore rien dans l'image et ne prend aucune décision. Il n'envoie **aucune action**
-> au jeu. Voir [CHANGELOG.md](CHANGELOG.md) et [docs/ROADMAP.md](docs/ROADMAP.md).
+> **État actuel : V0.2 (version de test).** AXIOM capture le jeu en direct et reconnaît les
+> écrans que vous lui avez appris (modèle entraîné sur vos captures). Son moteur stratégique,
+> ses tâches quotidiennes et son analyse de deck fonctionnent **dans un simulateur
+> indépendant**. Dans le vrai jeu, il n'envoie **aucune action** : il affiche des listes à
+> suivre. Non implémenté : lecture des cartes, de l'élixir, des unités et du texte à l'écran.
+> Voir [CHANGELOG.md](CHANGELOG.md) et [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Principes
 
 - 100 % local, gratuit, sans compte ni service d'IA externe.
 - Observation seule dans le jeu réel : pas d'injection, pas de lecture/écriture mémoire,
-  pas de contournement de protection. Les actions autonomes seront testées uniquement dans un
-  simulateur indépendant (V0.6).
+  pas de contournement de protection. Les actions autonomes ne s'exécutent que dans le
+  simulateur indépendant d'AXIOM.
 - Aucune donnée inventée : ce qui n'est pas implémenté est affiché comme tel.
 
 ## Télécharger et installer
@@ -56,7 +59,8 @@ Options de `AXIOM.exe` / `main.py` : `--no-splash`, `--debug`, `--test-source`, 
 | Images | OpenCV, NumPy | Standard, rapide |
 | Mémoire | SQLite (migrations versionnées) | Intégré à Python, fiable |
 | Système | psutil, NVML (`nvidia-ml-py`) | CPU/RAM, GPU NVIDIA |
-| Vision (V0.2+) | YOLO → ONNX Runtime | Entraînement PyTorch, inférence légère GPU/CPU |
+| Reconnaissance d'écrans | k plus proches voisins sur vignettes + histogrammes (NumPy/OpenCV) | Apprend avec quelques captures, précision mesurée, aucune dépendance lourde |
+| Stratégie | Règles et scores (Python pur) | Décisions explicables, < 1 ms |
 | Distribution | PyInstaller (dossier), Inno Setup | Démarrage rapide, installateur standard |
 
 ## Données utilisateur

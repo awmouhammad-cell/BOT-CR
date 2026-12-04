@@ -1,4 +1,4 @@
-# Protocole de test V0.1 sur votre PC
+# Protocole de test sur votre PC (V0.2)
 
 Ces tests ne peuvent être faits que sur Windows avec Google Play Jeux. Pour chaque test, notez
 le résultat et transmettez les éléments demandés dans « À me transmettre ».
@@ -77,7 +77,30 @@ d'AXIOM et le fichier `%LOCALAPPDATA%\AXIOM\logs\axiom.log`.
 Page Vision → **Enregistrer pour le dataset** sur quelques écrans différents (menu, boutique,
 combat). Vérifiez les fichiers via **Ouvrir le dossier** et leur liste dans la page Mémoire.
 
-## 6. Exécutable (facultatif)
+## 6. Reconnaissance des écrans (V0.2)
+
+1. Capture en cours, page **Vision → Apprentissage des écrans**.
+2. Pour au moins deux écrans (ex. Menu principal et Boutique) : choisissez l'écran affiché, puis
+   **Enregistrer avec cette étiquette** au moins 3 fois (variez un peu ce qui est affiché).
+3. **Entraîner le modèle** : la précision mesurée s'affiche.
+4. Naviguez dans le jeu : l'image analysée et l'Accueil indiquent l'écran reconnu et la confiance.
+
+**À me transmettre :** la précision affichée et, si l'écran reconnu est faux, lequel.
+
+## 7. Stratégie, Deck, Tâches (sans le jeu)
+
+- **Deck** : choisissez vos 8 cartes → **Enregistrer et analyser**.
+- **Stratégie** : **Partie commentée**, puis **Lancer l'évaluation** (20 parties). L'interface
+  doit rester fluide ; les résultats apparaissent dans **Statistiques**.
+- **Tâches** : **Exécuter les tâches en simulation** avec un budget d'or > 0 ; une confirmation
+  est demandée avant toute dépense simulée, et « Gemmes dépensées : 0 ».
+
+## 8. Mise à jour
+
+Paramètres → **Vérifier maintenant**. Quand une version plus récente existe :
+**Télécharger et installer** → confirmation → l'installateur se lance et AXIOM se ferme.
+
+## 9. Exécutable (facultatif)
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\build.ps1
