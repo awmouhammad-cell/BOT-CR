@@ -1,0 +1,26 @@
+# Changelog
+
+## [0.1.0] — Fondation (non publiée)
+
+### Ajouté
+- Architecture modulaire : Core (cycle de vie, configuration, événements, journaux, erreurs),
+  Capture, Vision (modèle d'états), Memory (SQLite), Games (profils), Updater, Interface.
+- Identité visuelle AXIOM : logo original (A géométrique à noyau hexagonal) en SVG, PNG
+  transparents et ICO multirésolution, générés depuis une source unique.
+- Animation de lancement sans bordure ; progression liée aux vraies étapes d'initialisation,
+  gestion des échecs avec solution proposée et bouton « Réessayer » ; désactivable.
+- Interface noire et violette, 9 pages (Accueil, Vision, Deck, Stratégie, Tâches, Statistiques,
+  Mémoire, Journal, Paramètres) ; les modules futurs sont signalés comme non implémentés.
+- Détection de Google Play Jeux et de la fenêtre Clash Royale (score multi-critères,
+  choix manuel possible, outil de diagnostic copiable).
+- Capture réelle : Windows Graphics Capture, PrintWindow, copie d'écran ; sélection automatique
+  avec repli, rejet des images noires, reconnexion après fermeture, détection de
+  minimisation, de redimensionnement et d'image figée ; compteur d'images reçues jeu en
+  arrière-plan.
+- Aperçu vidéo en direct, captures manuelles et collecte de dataset.
+- Journal temps réel (9 niveaux, filtres, recherche, export) et fichiers journaux tournants.
+- Base SQLite versionnée : sessions, sessions de capture, erreurs, captures enregistrées.
+- Surveillance CPU/RAM/GPU, détection des blocages de l'interface, arrêt d'urgence
+  (Ctrl+Maj+X), instance unique.
+- Outils `--diagnose` et `--capture-test`.
+- Scripts de build PyInstaller / Inno Setup, CI GitHub Actions (Linux + Windows).
