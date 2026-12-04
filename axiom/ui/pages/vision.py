@@ -10,7 +10,6 @@ from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QCheckBox, QComboBox, QHBoxLayout, QPushButton
 
 from ...core.logging import VISION
-from ...actions.targets import TARGETS, TargetStore, find
 from ...vision.classifier import LABELS_FR, train_from_database
 from ...vision.dataset import save_png
 from ..components.widgets import Banner, Card, Page, VideoView, label
@@ -95,41 +94,8 @@ class VisionPage(Page):
         learn.add(self.model_label)
         self.body.addWidget(learn)
 
-        tg = Card("Cibles des actions (jeu réel)", "Pour que AXIOM puisse toucher un bouton, montrez-le-lui : "
-                  "1) affichez l'écran dans le jeu, 2) « Figer l'image », 3) tracez un rectangle autour du "
-                  "bouton sur l'image originale, 4) « Enregistrer la cible ». Les cibles détectées sont "
-                  "encadrées en direct sur l'image analysée.")
-        trow = QHBoxLayout()
-        self.target_combo = QComboBox()
-        for k, (name, _) in TARGETS.items():
-            self.target_combo.addItem(name, k)
-        self.target_combo.currentIndexChanged.connect(self._refresh_targets)
-        self.btn_freeze = QPushButton(icon("pause", P.TEXT), " Figer l'image")
-        self.btn_freeze.setCheckable(True)
-        self.btn_freeze.toggled.connect(self._freeze)
-        self.btn_target = QPushButton(icon("save", P.TEXT), " Enregistrer la cible")
-        self.btn_target.setObjectName("Primary")
-        self.btn_target.setEnabled(False)
-        self.btn_target.clicked.connect(self._save_target)
-        self.btn_target_del = QPushButton(icon("trash", P.TEXT), "")
-        self.btn_target_del.setToolTip("Oublier cette cible")
-        self.btn_target_del.clicked.connect(self._delete_target)
-        for w in (self.target_combo, self.btn_freeze, self.btn_target, self.btn_target_del):
-            trow.addWidget(w)
-        trow.addStretch(1)
-        tg.body.addLayout(trow)
-        self.target_hint = label("", "Dim", wrap=True)
-        tg.add(self.target_hint)
-        self.target_status = label("", "Muted", wrap=True)
-        tg.add(self.target_status)
-        self.body.addWidget(tg)
         self.body.addStretch(1)
-        self.targets = TargetStore(self.ctx.paths.models_dir / "targets")
-        self._frozen = None
-        self._sel = None
         self._next_find = 0.0
-        self.original.rect_selected.connect(self._selected)
-        self._refresh_targets()
         self.btn_labelled.clicked.connect(lambda: self._save("dataset", self.label_combo.currentData()))
         self.btn_train.clicked.connect(self._train)
         self._refresh_learning()
@@ -145,51 +111,6 @@ class VisionPage(Page):
         self.analysed.overlays = []
         self.analysed.update()
 
-    # -- action targets -------------------------------------------------------------
-    def _freeze(self, on: bool) -> None:
-        self._frozen = self._last_frame.copy() if (on and self._last_frame is not None) else None
-        if on and self._frozen is None:
-            self.btn_freeze.setChecked(False)
-            self.target_status.setText("Aucune image à figer : démarrez la capture.")
-            return
-        self.original.select_mode = on
-        self.btn_freeze.setText(" Reprendre le direct" if on else " Figer l'image")
-        self._sel = None
-        self.btn_target.setEnabled(False)
-        if on:
-            self.original.set_frame(self._frozen)
-            self.target_status.setText("Tracez un rectangle autour du bouton sur l'image originale.")
-        else:
-            self.original.overlays = []
-
-    def _selected(self, x: int, y: int, w: int, h: int) -> None:
-        self._sel = (x, y, w, h)
-        self.btn_target.setEnabled(self._frozen is not None)
-        self.target_status.setText(f"Zone sélectionnée : {w}×{h} px. Cliquez sur « Enregistrer la cible ».")
-
-    def _save_target(self) -> None:
-        key = self.target_combo.currentData()
-        try:
-            t = self.targets.save(key, self._frozen, self._sel)
-        except Exception as exc:  # noqa: BLE001
-            self.target_status.setText(f"Erreur : {exc}")
-            return
-        log.log(VISION, "Cible apprise : %s (%d×%d px)", t.label, t.image.shape[1], t.image.shape[0])
-        self.btn_freeze.setChecked(False)
-        self._refresh_targets()
-        self.target_status.setText(f"Cible « {t.label} » enregistrée ✓")
-
-    def _delete_target(self) -> None:
-        self.targets.delete(self.target_combo.currentData())
-        self._refresh_targets()
-
-    def _refresh_targets(self) -> None:
-        key = self.target_combo.currentData()
-        self.target_hint.setText(TARGETS[key][1])
-        status = self.targets.all()
-        self.target_status.setText("Cibles apprises : " + ", ".join(
-            f"{TARGETS[k][0]} {'✓' if v else '✗'}" for k, v in status.items()))
-
     def _refresh_learning(self) -> None:
         db = self.ctx.db
         if db is not None:
@@ -199,8 +120,8 @@ class VisionPage(Page):
             self.counts_label.setText("Captures étiquetées — " + (txt or "aucune"))
         clf = self.ctx.classifier
         if clf is not None and clf.ready:
-            self.model_label.setText(f"Modèle actif : {len(clf.y)} captures, {len(set(clf.y))} écrans, "
-                                     f"précision mesurée {clf.loo_accuracy:.0%} (validation croisée).")
+            self.model_label.setText(f"Modèle actif : {clf.source} — {len(clf.y)} exemples, "
+                                     f"{len(set(clf.y))} écrans, précision mesurée {clf.loo_accuracy:.0%}.")
         else:
             self.model_label.setText("Aucun modèle entraîné.")
 
@@ -209,7 +130,11 @@ class VisionPage(Page):
             self.model_label.setText("Base de données indisponible.")
             return
         try:
-            clf, msg = train_from_database(self.ctx.db, self.ctx.paths.models_dir)
+            from ...vision.classifier import load_default
+            builtin = getattr(self.ctx.profile, "builtin_screen_model", None)
+            base = load_default(self.ctx.paths.models_dir / "__none__", builtin)
+            clf, msg = train_from_database(self.ctx.db, self.ctx.paths.models_dir, base)
+            clf.source = "votre modèle (captures intégrées + les vôtres)"
         except ValueError as exc:
             self.model_label.setText(str(exc))
             self.model_label.setStyleSheet(f"color: {P.WARNING};")
@@ -258,17 +183,25 @@ class VisionPage(Page):
 
     def on_frame(self, seq: int, frame) -> None:
         self._last_frame = frame
-        if self._frozen is None:
-            self.original.set_frame(frame)
+        self.original.set_frame(frame)
         self.analysed.set_frame(frame)
         now = time.monotonic()
         if self.chk_annot.isChecked() and now >= self._next_find:
             self._next_find = now + 0.4
+            from ...games.clash_royale.shop import analyse
+            v = analyse(frame)
             overlays = []
-            for t in filter(None, self.targets.all().values()):
-                m = find(frame, t)
-                if m is not None:
-                    overlays.append(((m.x, m.y, m.w, m.h), f"{t.label} {m.score:.0%}", P.SUCCESS))
+            if v.shop_tab:
+                m = v.shop_tab
+                overlays.append(((m.x, m.y, m.w, m.h), f"Magasin {m.score:.0%}", P.SUCCESS))
+            if v.deals:
+                m = v.deals
+                overlays.append(((m.x, m.y, m.w, m.h), f"Affaires du jour {m.score:.0%}", P.SUCCESS))
+            if v.slot and v.slot_visible:
+                x0, y0, x1, y1 = v.slot
+                state = "récupérée" if v.claimed else (f"payante ({v.priced})" if v.priced else "GRATUITE ?")
+                overlays.append(((x0, y0, x1 - x0, y1 - y0), f"1re offre : {state}",
+                                 P.WARNING if v.claimed or v.priced else P.SUCCESS))
             self.analysed.overlays = overlays
         pred = self.ctx.last_prediction
         if self.ctx.capture and self.ctx.capture.status().test_source:

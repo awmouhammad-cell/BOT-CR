@@ -400,8 +400,8 @@ class TasksPage(Page):
         self.body.addWidget(Banner(
             "Par défaut, AXIOM ne clique jamais dans le vrai jeu : il donne la liste des tâches à "
             "suivre et peut les exécuter dans un jeu simulé. Une seule action réelle existe, "
-            "désactivée par défaut : récupérer l'offre gratuite de la boutique, à partir des "
-            "boutons que vous lui avez appris.", "info", "Actions dans le jeu réel : sur autorisation"))
+            "désactivée par défaut : récupérer l'offre gratuite de la boutique, reconnue "
+            "automatiquement.", "info", "Actions dans le jeu réel : sur autorisation"))
 
         safety = Card("Règles de sécurité (permanentes)")
         for text in ("Aucun achat avec de l'argent réel — jamais.",
@@ -492,17 +492,14 @@ class TasksPage(Page):
 
     # -- real game actions (opt-in) -------------------------------------------------------
     def _build_real_actions(self) -> None:
-        from ...actions.targets import TARGETS, TargetStore
-        self.targets = TargetStore(self.ctx.paths.models_dir / "targets")
         self._act_signals = _ActionSignals()
         self._act_signals.event.connect(self._act_event)
         self._act_signals.finished.connect(self._act_finished)
         self._runner = None
         card = Card("Jeu réel : récupérer l'offre gratuite de la boutique (facultatif)",
-                    "AXIOM ouvre le Magasin, descend jusqu'à l'offre gratuite que vous lui avez montrée "
-                    "et la récupère. Il ne touche que les cibles apprises (page Vision), et seulement "
-                    "quand il les reconnaît nettement. Aucune étape ne peut dépenser de gemmes ou "
-                    "d'argent. Arrêt : touche Échap, ou bougez la souris.")
+                    "AXIOM reconnaît seul le bouton Magasin, descend jusqu'à « Affaires du jour » et "
+                    "touche la première offre seulement si elle n'est pas récupérée et n'affiche aucun "
+                    "prix en or ou en gemmes. Arrêt : touche Échap, ou bougez la souris.")
         card.add(label("⚠  Automatiser des clics dans Clash Royale est contraire aux conditions de "
                        "Supercell : votre compte peut être sanctionné. Vous en prenez le risque.",
                        "Muted", wrap=True)).setStyleSheet(f"color: {P.WARNING};")
@@ -539,21 +536,16 @@ class TasksPage(Page):
         card.add(self.act_log)
         self._act_rows: list[list] = []
         self.body.addWidget(card)
-        self._target_names = {k: v[0] for k, v in TARGETS.items()}
         self._refresh_real()
 
     def _refresh_real(self) -> None:
-        st = self.targets.all()
-        missing = [self._target_names[k] for k in ("shop_tab", "free_offer") if st.get(k) is None]
         running = self._runner is not None
-        self.b_test.setEnabled(not running and not missing)
-        self.b_real.setEnabled(not running and not missing and self.ctx.config.actions.real_enabled)
+        self.b_test.setEnabled(not running)
+        self.b_real.setEnabled(not running and self.ctx.config.actions.real_enabled)
         self.b_stop.setEnabled(running)
-        if missing:
-            self.act_status.setText("À apprendre d'abord (page Vision → Cibles des actions) : "
-                                    + ", ".join(missing) + ".")
-        elif not running and not self.act_status.text().startswith("Résultat"):
-            self.act_status.setText("Cibles prêtes. Démarrez la capture du jeu, puis testez.")
+        if not running and not self.act_status.text().startswith("Résultat"):
+            self.act_status.setText("Démarrez la capture du jeu (Accueil), puis « Tester ». Le test "
+                                    "montre ce qu'AXIOM reconnaît sans rien cliquer.")
 
     def _toggle_real(self, on: bool) -> None:
         if on:
@@ -599,7 +591,7 @@ class TasksPage(Page):
 
     def run_real(self, dry: bool) -> None:
         from ...actions.input import ActionError, DryRunInput, WinInput
-        from ...actions.routines import RoutineRunner
+        from ...games.clash_royale.shop import FreeOfferRunner
         if self._runner is not None:
             return
         frame, window = self._frames()
@@ -615,9 +607,9 @@ class TasksPage(Page):
             self.act_status.setText(str(exc))
             return
         self._act_rows = []
-        self._runner = RoutineRunner(self.targets, self._frames, backend, self._rects,
-                                     on_event=self._act_signals.event.emit,
-                                     scroll_method=self.ctx.config.actions.scroll_method)
+        self._runner = FreeOfferRunner(self._frames, backend, self._rects,
+                                       on_event=self._act_signals.event.emit,
+                                       scroll_method=self.ctx.config.actions.scroll_method)
         self.act_status.setText("Mode test : aucun clic envoyé…" if dry else
                                 "En cours… (Échap ou bouger la souris pour arrêter)")
         self._refresh_real()
