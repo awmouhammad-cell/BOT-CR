@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>AXIOM</title>
+  <defs>
+    <linearGradient id="leg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#C4B5FD"/>
+      <stop offset="0.45" stop-color="#8B5CF6"/>
+      <stop offset="1" stop-color="#5B21B6"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#8B5CF6" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#8B5CF6" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  
+  <circle cx="256" cy="352" r="110.2" fill="url(#glow)"/>
+  <polygon points="256.00,36.00 256.00,116.00 150.00,468.00 82.00,468.00" fill="url(#leg)"/>
+  <polygon points="256.00,36.00 430.00,468.00 362.00,468.00 256.00,116.00" fill="url(#leg)"/>
+  <polygon points="187.00,344.00 205.00,344.00 205.00,360.00 182.00,360.00" fill="#A78BFA"/>
+  <polygon points="307.00,344.00 325.00,344.00 330.00,360.00 307.00,360.00" fill="#A78BFA"/>
+  <path fill-rule="evenodd" fill="#A78BFA" d="M314.00,352.00 285.00,402.23 227.00,402.23 198.00,352.00 227.00,301.77 285.00,301.77Z M300.00,352.00 278.00,390.11 234.00,390.11 212.00,352.00 234.00,313.89 278.00,313.89Z"/>
+  <polygon points="275.05,363.00 256.00,374.00 236.95,363.00 236.95,341.00 256.00,330.00 275.05,341.00" fill="#F5F3FF"/>
+</svg>
