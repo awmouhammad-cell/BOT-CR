@@ -1,0 +1,249 @@
+"""AXIOM Memory - versioned SQLite storage.
+
+The schema version lives in ``PRAGMA user_version``. Migrations are applied in
+order and only ever add structure; a copy of the database is taken before any
+migration so an update never destroys user data.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import shutil
+import sqlite3
+import threading
+import time
+from pathlib import Path
+from typing import Any, Iterable
+
+log = logging.getLogger("axiom.memory.database")
+
+# (version, description, SQL). Append new migrations; never edit a released one.
+MIGRATIONS: list[tuple[int, str, str]] = [
+    (1, "Schéma initial V0.1", """
+        CREATE TABLE app_sessions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            started_at REAL NOT NULL,
+            ended_at REAL,
+            app_version TEXT NOT NULL,
+            exit_status TEXT
+        );
+        CREATE TABLE capture_sessions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            app_session_id INTEGER REFERENCES app_sessions(id) ON DELETE SET NULL,
+            started_at REAL NOT NULL,
+            ended_at REAL,
+            game_id TEXT,
+            backend TEXT,
+            window_title TEXT,
+            process_name TEXT,
+            width INTEGER,
+            height INTEGER,
+            frames INTEGER DEFAULT 0,
+            avg_fps REAL,
+            end_reason TEXT
+        );
+        CREATE TABLE error_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            app_session_id INTEGER REFERENCES app_sessions(id) ON DELETE SET NULL,
+            ts REAL NOT NULL,
+            level TEXT NOT NULL,
+            source TEXT,
+            message TEXT NOT NULL
+        );
+        CREATE TABLE dataset_captures (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            ts REAL NOT NULL,
+            game_id TEXT,
+            file_path TEXT NOT NULL,
+            width INTEGER,
+            height INTEGER,
+            backend TEXT,
+            kind TEXT NOT NULL DEFAULT 'dataset',
+            label TEXT,
+            split TEXT
+        );
+        CREATE INDEX idx_error_events_ts ON error_events(ts);
+        CREATE INDEX idx_capture_sessions_started ON capture_sessions(started_at);
+    """),
+]
+
+LATEST_VERSION = MIGRATIONS[-1][0]
+
+
+class Database:
+    """Small thread-safe wrapper around one SQLite connection."""
+
+    def __init__(self, path: Path | str):
+        self.path = Path(path) if str(path) != ":memory:" else None
+        self._lock = threading.RLock()
+        if self.path is not None:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._conn = sqlite3.connect(str(self.path) if self.path else ":memory:",
+                                     check_same_thread=False, timeout=5.0)
+        self._conn.row_factory = sqlite3.Row
+        with self._lock:
+            self._conn.execute("PRAGMA foreign_keys = ON")
+            if self.path is not None:
+                self._conn.execute("PRAGMA journal_mode = WAL")
+        self.session_id: int | None = None
+
+    # -- schema -----------------------------------------------------------
+    @property
+    def version(self) -> int:
+        with self._lock:
+            return int(self._conn.execute("PRAGMA user_version").fetchone()[0])
+
+    def migrate(self) -> list[int]:
+        """Apply pending migrations. Returns the versions applied."""
+        current = self.version
+        if current > LATEST_VERSION:
+            raise RuntimeError(
+                f"La base de données (v{current}) provient d'une version plus récente "
+                f"d'AXIOM (cette version gère v{LATEST_VERSION}).")
+        pending = [m for m in MIGRATIONS if m[0] > current]
+        if not pending:
+            return []
+        if current > 0 and self.path is not None and self.path.exists():
+            backup = self.path.with_name(f"{self.path.stem}.v{current}.bak")
+            with self._lock:
+                self._conn.execute("PRAGMA wal_checkpoint(FULL)")
+            shutil.copy2(self.path, backup)
+            log.info("Sauvegarde avant migration : %s", backup)
+        applied = []
+        with self._lock:
+            for version, desc, sql in pending:
+                try:
+                    self._conn.executescript("BEGIN;" + sql + f"; PRAGMA user_version = {version}; COMMIT;")
+                except Exception:
+                    if self._conn.in_transaction:
+                        self._conn.rollback()
+                    raise
+                applied.append(version)
+                log.info("Migration de la base appliquée : v%d (%s)", version, desc)
+        return applied
+
+    def close(self) -> None:
+        with self._lock:
+            try:
+                self._conn.commit()
+                self._conn.close()
+            except sqlite3.Error:
+                pass
+
+    # -- helpers ------------------------------------------------------------
+    def execute(self, sql: str, params: Iterable[Any] = ()) -> sqlite3.Cursor:
+        with self._lock:
+            cur = self._conn.execute(sql, tuple(params))
+            self._conn.commit()
+            return cur
+
+    def query(self, sql: str, params: Iterable[Any] = ()) -> list[dict[str, Any]]:
+        with self._lock:
+            return [dict(r) for r in self._conn.execute(sql, tuple(params)).fetchall()]
+
+    def scalar(self, sql: str, params: Iterable[Any] = ()) -> Any:
+        with self._lock:
+            row = self._conn.execute(sql, tuple(params)).fetchone()
+            return row[0] if row else None
+
+    # -- app sessions -------------------------------------------------------
+    def start_app_session(self, version: str) -> int:
+        # Sessions left open by a crash are closed with an explicit status.
+        self.execute("UPDATE app_sessions SET exit_status = 'interrompue' "
+                     "WHERE ended_at IS NULL AND exit_status IS NULL")
+        cur = self.execute("INSERT INTO app_sessions(started_at, app_version) VALUES (?, ?)",
+                           (time.time(), version))
+        self.session_id = int(cur.lastrowid)
+        return self.session_id
+
+    def end_app_session(self, status: str = "normale") -> None:
+        if self.session_id is None:
+            return
+        self.execute("UPDATE app_sessions SET ended_at = ?, exit_status = ? WHERE id = ?",
+                     (time.time(), status, self.session_id))
+
+    # -- capture sessions ---------------------------------------------------
+    def start_capture_session(self, game_id: str | None, backend: str, window_title: str,
+                              process_name: str, width: int, height: int) -> int:
+        cur = self.execute(
+            "INSERT INTO capture_sessions(app_session_id, started_at, game_id, backend, "
+            "window_title, process_name, width, height) VALUES (?,?,?,?,?,?,?,?)",
+            (self.session_id, time.time(), game_id, backend, window_title, process_name,
+             width, height))
+        return int(cur.lastrowid)
+
+    def end_capture_session(self, capture_id: int, frames: int, avg_fps: float,
+                            reason: str) -> None:
+        self.execute("UPDATE capture_sessions SET ended_at = ?, frames = ?, avg_fps = ?, "
+                     "end_reason = ? WHERE id = ?",
+                     (time.time(), frames, avg_fps, reason, capture_id))
+
+    # -- errors -------------------------------------------------------------
+    def add_error(self, level: str, source: str, message: str, ts: float | None = None) -> None:
+        self.execute("INSERT INTO error_events(app_session_id, ts, level, source, message) "
+                     "VALUES (?,?,?,?,?)",
+                     (self.session_id, ts or time.time(), level, source, message[:4000]))
+
+    # -- dataset ------------------------------------------------------------
+    def add_dataset_capture(self, game_id: str | None, file_path: str, width: int, height: int,
+                            backend: str, kind: str = "dataset") -> int:
+        cur = self.execute(
+            "INSERT INTO dataset_captures(ts, game_id, file_path, width, height, backend, kind) "
+            "VALUES (?,?,?,?,?,?,?)", (time.time(), game_id, file_path, width, height, backend, kind))
+        return int(cur.lastrowid)
+
+    # -- statistics ---------------------------------------------------------
+    def stats(self) -> dict[str, Any]:
+        now = time.time()
+        return {
+            "app_sessions": self.scalar("SELECT COUNT(*) FROM app_sessions") or 0,
+            "total_runtime_s": self.scalar(
+                "SELECT COALESCE(SUM(COALESCE(ended_at, ?) - started_at), 0) FROM app_sessions",
+                (now,)) or 0.0,
+            "capture_sessions": self.scalar("SELECT COUNT(*) FROM capture_sessions") or 0,
+            "frames_captured": self.scalar("SELECT COALESCE(SUM(frames), 0) FROM capture_sessions") or 0,
+            "avg_capture_fps": self.scalar(
+                "SELECT AVG(avg_fps) FROM capture_sessions WHERE avg_fps IS NOT NULL AND frames > 0"),
+            "dataset_captures": self.scalar(
+                "SELECT COUNT(*) FROM dataset_captures WHERE kind = 'dataset'") or 0,
+            "manual_captures": self.scalar(
+                "SELECT COUNT(*) FROM dataset_captures WHERE kind = 'manual'") or 0,
+            "errors": self.scalar("SELECT COUNT(*) FROM error_events WHERE level = 'ERROR'") or 0,
+            "warnings": self.scalar("SELECT COUNT(*) FROM error_events WHERE level = 'WARNING'") or 0,
+        }
+
+    # -- export / deletion --------------------------------------------------
+    TABLES = ("app_sessions", "capture_sessions", "error_events", "dataset_captures")
+
+    def export_json(self, path: Path) -> None:
+        payload = {"schema_version": self.version, "exported_at": time.time()}
+        for t in self.TABLES:
+            payload[t] = self.query(f"SELECT * FROM {t} ORDER BY id")
+        Path(path).write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    def clear_table(self, table: str) -> int:
+        if table not in self.TABLES:
+            raise ValueError(f"Table inconnue : {table}")
+        if table == "app_sessions":
+            # Keep the running session row.
+            cur = self.execute("DELETE FROM app_sessions WHERE id IS NOT ?", (self.session_id,))
+        else:
+            cur = self.execute(f"DELETE FROM {table}")
+        return cur.rowcount
+
+
+class DatabaseLogHandler(logging.Handler):
+    """Persists WARNING and ERROR log records into ``error_events``."""
+
+    def __init__(self, db: Database):
+        super().__init__(level=logging.WARNING)
+        self.db = db
+
+    def emit(self, record: logging.LogRecord) -> None:
+        if record.name.startswith("axiom.memory.database"):
+            return  # avoid recursion if the database itself fails
+        try:
+            self.db.add_error(record.levelname, record.name, record.getMessage(), record.created)
+        except Exception:
+            pass
