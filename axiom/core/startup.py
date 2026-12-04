@@ -92,14 +92,20 @@ def check_modules(ctx: AppContext) -> str:
     from ..games import registry
     from ..vision.states import GameStateMachine
     ctx.profile = registry.default_profile()
+    from ..games.clash_royale.knowledge import default_knowledge
+    from ..vision.classifier import ScreenClassifier
     ctx.state_machine = GameStateMachine()
-    try:
-        importlib.import_module("onnxruntime")
-        ort = "ONNX Runtime présent"
-    except Exception:
-        ort = "ONNX Runtime absent (requis à partir de V0.2)"
+    kb = default_knowledge()
+    if not kb.cards:
+        raise RuntimeError("Base de cartes vide ou introuvable (cards.json) : réinstallez AXIOM.")
+    ctx.classifier = ScreenClassifier.load(ctx.paths.models_dir)
+    if ctx.classifier is not None:
+        model = (f"modèle d'écrans chargé ({len(ctx.classifier.y)} captures, "
+                 f"précision mesurée {ctx.classifier.loo_accuracy:.0%})")
+    else:
+        model = "aucun modèle d'écrans entraîné (page Vision)"
     names = ", ".join(p.display_name for p in registry.all_profiles())
-    return f"Jeux pris en charge : {names} ; {ort}"
+    return f"Jeux pris en charge : {names} ; {len(kb.cards)} cartes connues ; {model}"
 
 
 def detect_play_games(ctx: AppContext) -> str:

@@ -26,6 +26,8 @@ class AppContext:
     capture: Any = None
     sysmon: Any = None
     state_machine: Any = None
+    classifier: Any = None
+    last_prediction: Any = None
     backend_availability: dict[str, tuple[bool, str]] = field(default_factory=dict)
     last_detection: Any = None
     started_at: float = field(default_factory=time.time)
