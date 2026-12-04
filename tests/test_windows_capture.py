@@ -10,8 +10,13 @@ import time
 
 import pytest
 
+import os
+
 pytestmark = [pytest.mark.windows,
-              pytest.mark.skipif(sys.platform != "win32", reason="Windows requis")]
+              pytest.mark.skipif(sys.platform != "win32", reason="Windows requis"),
+              pytest.mark.skipif(os.environ.get("QT_QPA_PLATFORM") == "offscreen",
+                                 reason="nécessite de vraies fenêtres : QT_QPA_PLATFORM=windows "
+                                        "pytest -m windows")]
 
 
 def _solid(qtbot, title, color, geometry, on_top=False):

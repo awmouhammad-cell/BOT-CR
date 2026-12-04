@@ -25,8 +25,11 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install -r requirements-dev.txt
-      - name: Tests (including real Windows capture tests)
-        run: python -m pytest -v -s
+      - name: Tests
+        run: python -m pytest -v -m "not windows"
+      - name: Real Windows capture tests (native Qt windows, occluded target)
+        run: python -m pytest -v -s -m windows
+        env: { QT_QPA_PLATFORM: windows }
       - name: Diagnostic CLI smoke test
         run: python main.py --diagnose --home "$env:RUNNER_TEMP\axiom-home"
       - name: Build AXIOM.exe (PyInstaller)
