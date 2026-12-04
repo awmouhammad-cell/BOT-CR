@@ -95,6 +95,13 @@ class InterfaceConfig:
 
 
 @dataclass
+class ActionsConfig:
+    # Real-game actions are opt-in. Enabling them is done in the UI after a warning.
+    real_enabled: bool = False
+    scroll_method: str = "drag"   # drag (swipe) | wheel
+
+
+@dataclass
 class UpdatesConfig:
     check_on_startup: bool = False
 
@@ -111,6 +118,7 @@ class AppConfig:
     strategy: StrategyConfig = field(default_factory=StrategyConfig)
     interface: InterfaceConfig = field(default_factory=InterfaceConfig)
     updates: UpdatesConfig = field(default_factory=UpdatesConfig)
+    actions: ActionsConfig = field(default_factory=ActionsConfig)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -158,6 +166,8 @@ class AppConfig:
             i.language = "fr"
         if i.theme not in ("axiom-dark",):
             i.theme = "axiom-dark"
+        if self.actions.scroll_method not in ("drag", "wheel"):
+            self.actions.scroll_method = "drag"
         self.schema_version = CONFIG_SCHEMA_VERSION
         return self
 
