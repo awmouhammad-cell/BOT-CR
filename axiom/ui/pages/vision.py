@@ -1,0 +1,128 @@
+"""Vision: original vs analysed image, manual captures and dataset collection."""
+
+from __future__ import annotations
+
+import logging
+
+from PySide6.QtCore import QUrl
+from PySide6.QtGui import QDesktopServices
+from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QPushButton
+
+from ...core.logging import VISION
+from ...vision.dataset import save_png
+from ..components.widgets import Banner, Card, Page, VideoView, label
+from ..icons import icon
+from ..themes import palette as P
+
+log = logging.getLogger("axiom.vision.ui")
+
+
+class VisionPage(Page):
+    title = "Vision"
+    subtitle = "Image capturée, image analysée et collecte d'images pour l'entraînement."
+    icon_name = "vision"
+    key = "vision"
+
+    def __init__(self, ctx, parent=None):
+        super().__init__(ctx, parent)
+        self._last_frame = None
+
+        self.body.addWidget(Banner(
+            "La reconnaissance (menus, cartes, élixir, unités, OCR) n'est pas encore implémentée : "
+            "elle arrive en V0.2–V0.3. L'image analysée n'affiche donc aucune détection. "
+            "Vous pouvez dès maintenant enregistrer des captures réelles qui serviront à "
+            "constituer le dataset.", "info", "Moteur de reconnaissance : prévu pour V0.2"))
+
+        views = QHBoxLayout()
+        views.setSpacing(16)
+        c1 = Card("Image originale", shadow=False)
+        self.original = VideoView("Aucune capture en cours.\nDémarrez la capture depuis l'Accueil.")
+        self.original.setMinimumHeight(380)
+        c1.add(self.original, 1)
+        views.addWidget(c1, 1)
+        c2 = Card("Image analysée", shadow=False)
+        self.analysed = VideoView(
+            "Aucun moteur de reconnaissance actif.\n\nLes zones de détection, boîtes englobantes, "
+            "noms d'objets, pourcentages de confiance et régions OCR s'afficheront ici "
+            "à partir de V0.2.")
+        self.analysed.setMinimumHeight(380)
+        c2.add(self.analysed, 1)
+        self.chk_annot = QCheckBox("Afficher les annotations")
+        self.chk_annot.setChecked(ctx.config.interface.show_annotations)
+        self.chk_annot.toggled.connect(self._toggle_annotations)
+        c2.add(self.chk_annot)
+        views.addWidget(c2, 1)
+        self.body.addLayout(views)
+
+        tools = Card("Captures", "Les images sont enregistrées en PNG, à la résolution réelle, "
+                     "dans votre dossier de données (jamais envoyées en ligne).")
+        row = QHBoxLayout()
+        self.btn_manual = QPushButton(icon("camera", P.TEXT), " Capture manuelle")
+        self.btn_dataset = QPushButton(icon("save", P.TEXT), " Enregistrer pour le dataset")
+        self.btn_dataset.setObjectName("Primary")
+        self.btn_folder = QPushButton(icon("folder", P.TEXT), " Ouvrir le dossier")
+        for b in (self.btn_manual, self.btn_dataset, self.btn_folder):
+            row.addWidget(b)
+        row.addStretch(1)
+        tools.body.addLayout(row)
+        self.info = label("", "Muted", wrap=True)
+        tools.add(self.info)
+        self.frame_info = label("", "Dim")
+        tools.add(self.frame_info)
+        self.body.addWidget(tools)
+        self.body.addStretch(1)
+
+        self.btn_manual.clicked.connect(lambda: self._save("manual"))
+        self.btn_dataset.clicked.connect(lambda: self._save("dataset"))
+        self.btn_folder.clicked.connect(lambda: QDesktopServices.openUrl(
+            QUrl.fromLocalFile(str(self.ctx.paths.data_dir))))
+
+    def _toggle_annotations(self, on: bool) -> None:
+        self.ctx.config.interface.show_annotations = on
+        self.ctx.save_config()
+        self.analysed.overlays = []
+        self.analysed.update()
+
+    def _save(self, kind: str) -> None:
+        frame = self._last_frame
+        cap = self.ctx.capture
+        if frame is None or cap is None:
+            self.info.setText("Aucune image disponible : démarrez la capture d'abord.")
+            return
+        status = cap.status()
+        if status.test_source and kind == "dataset":
+            self.info.setText("Refusé : la source de test ne doit pas entrer dans le dataset.")
+            return
+        game = self.ctx.profile.id if self.ctx.profile else "unknown"
+        folder = (self.ctx.paths.dataset_dir / game / "raw") if kind == "dataset" \
+            else self.ctx.paths.captures_dir / "manual"
+        try:
+            path = save_png(frame, folder, game)
+            if self.ctx.db is not None:
+                self.ctx.db.add_dataset_capture(game, str(path), frame.shape[1], frame.shape[0],
+                                                status.backend, kind)
+        except Exception as exc:
+            log.error("Enregistrement de la capture impossible : %s", exc)
+            self.info.setText(f"Erreur : {exc}")
+            return
+        log.log(VISION, "Capture %s enregistrée : %s", "dataset" if kind == "dataset" else "manuelle",
+                path)
+        self.info.setText(f"Enregistrée : {path}")
+
+    def on_frame(self, seq: int, frame) -> None:
+        self._last_frame = frame
+        self.original.set_frame(frame)
+        self.analysed.set_frame(frame)
+        self.analysed.badge = "AUCUNE ANALYSE (V0.2)"
+        self.analysed.badge_color = P.SECONDARY
+        self.frame_info.setText(f"Image n° {seq} · {frame.shape[1]}×{frame.shape[0]} px")
+
+    def on_tick(self) -> None:
+        cap = self.ctx.capture
+        running = bool(cap and cap.running)
+        self.btn_manual.setEnabled(running and self._last_frame is not None)
+        self.btn_dataset.setEnabled(running and self._last_frame is not None)
+        if not running and self.original.has_frame():
+            self._last_frame = None
+            self.original.clear("Capture arrêtée.")
+            self.analysed.clear()
