@@ -118,3 +118,10 @@ produire `installer\Output\AXIOM-Setup-0.1.0.exe`. Ce build n'est pas une versio
 - La copie d'écran ne capture que ce qui est visible : inutilisable en arrière-plan.
 - Sous Windows 10, une bordure jaune peut entourer la fenêtre capturée par WGC
   (sa désactivation nécessite Windows 11).
+
+## V0.5 — Farm de couronnes
+1. Menu principal du jeu ouvert, capture démarrée : **Tâches → Farm de couronnes → Tester** doit
+   annoncer « menu principal (bouton Combat) ».
+2. Sur l'écran de fin d'une partie : **Tester** doit annoncer « écran de fin (Rejouer / OK) ».
+3. Lancer avec 2 parties et retour au salon toutes les 2 : attendu Combat → (défaite) → Rejouer
+   → (défaite) → OK → menu. Signaler tout écran où AXIOM reste bloqué (capture d'écran).

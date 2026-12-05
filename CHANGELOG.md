@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.5.0] — Farm de couronnes (version de test)
+
+### Ajouté
+- Farm de couronnes par défaites volontaires (page Tâches, facultatif, désactivé tant que les
+  actions dans le jeu réel ne sont pas autorisées) : AXIOM touche « Combat », ne joue aucune
+  carte, attend l'écran de fin, touche « Rejouer », et revient au salon avec « OK » toutes les
+  N parties (5 par défaut). Nombre de parties réglable.
+- Reconnaissance automatique des boutons « Combat », « Rejouer » et « OK » (découpés dans des
+  captures réelles ; scores 0,89–1,00 sur le bon écran, ≤ 0,58 ailleurs).
+- Sécurités : 8 minutes maximum par partie sans écran de fin, nombre d'actions et durée totale
+  limités, arrêt par Échap, mouvement de la souris ou « Arrêter ».
+
+### Limites
+- Chaque défaite coûte des trophées (environ −27) ; les couronnes viennent du bonus du jeu.
+- Vérifié sur des captures et une vidéo, pas encore en conditions réelles sur votre PC.
+
+
 ## [0.4.0] — Reconnaissance automatique (version de test)
 
 ### Ajouté

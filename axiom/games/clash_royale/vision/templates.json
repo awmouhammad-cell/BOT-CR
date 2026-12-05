@@ -24,6 +24,18 @@
   "gem": {
    "frame_w": 541,
    "frame_h": 1022
+  },
+  "rejouer": {
+   "frame_w": 551,
+   "frame_h": 1017
+  },
+  "ok_button": {
+   "frame_w": 551,
+   "frame_h": 1017
+  },
+  "combat_button": {
+   "frame_w": 545,
+   "frame_h": 1026
   }
  }
 }

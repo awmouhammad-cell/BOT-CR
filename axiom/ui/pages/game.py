@@ -536,13 +536,59 @@ class TasksPage(Page):
         card.add(self.act_log)
         self._act_rows: list[list] = []
         self.body.addWidget(card)
+        self._build_farm()
         self._refresh_real()
+
+    def _build_farm(self) -> None:
+        card = Card("Jeu réel : farm de couronnes par défaites volontaires (facultatif)",
+                    "AXIOM touche « Combat », ne joue aucune carte, attend l'écran de fin, touche "
+                    "« Rejouer », et revient au salon avec « OK » toutes les N parties. Les boutons sont "
+                    "reconnus seuls sur l'image. Arrêt : touche Échap, bougez la souris, ou « Arrêter ».")
+        card.add(label("⚠  Chaque défaite coûte des trophées (environ −27 par partie) et donne une "
+                       "victoire gratuite à l'adversaire. Les couronnes gagnées dépendent du jeu (bonus de "
+                       "couronnes), pas d'AXIOM. Contraire aux conditions de Supercell : risque de "
+                       "sanction du compte.", "Muted", wrap=True)).setStyleSheet(f"color: {P.WARNING};")
+        row = QHBoxLayout()
+        row.addWidget(label("Nombre de parties :", "Muted"))
+        self.farm_games = QSpinBox()
+        self.farm_games.setRange(1, 50)
+        self.farm_games.setValue(5)
+        row.addWidget(self.farm_games)
+        row.addWidget(label("Retour au salon toutes les", "Muted"))
+        self.farm_lobby = QSpinBox()
+        self.farm_lobby.setRange(1, 50)
+        self.farm_lobby.setValue(5)
+        row.addWidget(self.farm_lobby)
+        row.addWidget(label("parties", "Muted"))
+        row.addStretch(1)
+        card.body.addLayout(row)
+        row2 = QHBoxLayout()
+        self.b_farm_test = QPushButton(icon("search", P.TEXT), " Tester (sans cliquer)")
+        self.b_farm = QPushButton(icon("play", P.TEXT), " Lancer le farm")
+        self.b_farm.setObjectName("Primary")
+        self.b_farm_stop = QPushButton(icon("stop", P.TEXT), " Arrêter")
+        self.b_farm_test.clicked.connect(lambda: self.run_real(dry=True, kind="crown_farm"))
+        self.b_farm.clicked.connect(lambda: self.run_real(dry=False, kind="crown_farm"))
+        self.b_farm_stop.clicked.connect(self.stop_real)
+        for b in (self.b_farm_test, self.b_farm, self.b_farm_stop):
+            row2.addWidget(b)
+        row2.addStretch(1)
+        card.body.addLayout(row2)
+        card.add(label("Le journal et le résultat s'affichent dans la carte ci-dessus "
+                       "(« offre gratuite »). Cochez d'abord « Autoriser les actions dans le jeu réel ».",
+                       "Dim", wrap=True))
+        self.body.addWidget(card)
 
     def _refresh_real(self) -> None:
         running = self._runner is not None
+        allowed = self.ctx.config.actions.real_enabled
         self.b_test.setEnabled(not running)
-        self.b_real.setEnabled(not running and self.ctx.config.actions.real_enabled)
+        self.b_real.setEnabled(not running and allowed)
         self.b_stop.setEnabled(running)
+        if hasattr(self, "b_farm"):
+            self.b_farm_test.setEnabled(not running)
+            self.b_farm.setEnabled(not running and allowed)
+            self.b_farm_stop.setEnabled(running)
         if not running and not self.act_status.text().startswith("Résultat"):
             self.act_status.setText("Démarrez la capture du jeu (Accueil), puis « Tester ». Le test "
                                     "montre ce qu'AXIOM reconnaît sans rien cliquer.")
@@ -552,7 +598,7 @@ class TasksPage(Page):
             ans = QMessageBox.warning(
                 self, "Actions dans le jeu réel",
                 "AXIOM va pouvoir cliquer dans Clash Royale à votre place (offre gratuite de la "
-                "boutique uniquement).\n\nCe type d'automatisation est contraire aux conditions "
+                "boutique, farm de couronnes par défaites volontaires).\n\nCe type d'automatisation est contraire aux conditions "
                 "d'utilisation de Supercell : votre compte peut être suspendu ou banni.\n\n"
                 "AXIOM ne dépense jamais de gemmes ni d'argent.\n\nActiver quand même ?",
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
@@ -589,8 +635,9 @@ class TasksPage(Page):
         except Exception:  # noqa: BLE001
             return getattr(window, "client_rect", None), getattr(window, "rect", None)
 
-    def run_real(self, dry: bool) -> None:
+    def run_real(self, dry: bool, kind: str = "free_offer") -> None:
         from ...actions.input import ActionError, DryRunInput, WinInput
+        from ...games.clash_royale.farm import CrownFarmRunner
         from ...games.clash_royale.shop import FreeOfferRunner
         if self._runner is not None:
             return
@@ -607,9 +654,16 @@ class TasksPage(Page):
             self.act_status.setText(str(exc))
             return
         self._act_rows = []
-        self._runner = FreeOfferRunner(self._frames, backend, self._rects,
-                                       on_event=self._act_signals.event.emit,
-                                       scroll_method=self.ctx.config.actions.scroll_method)
+        common = dict(on_event=self._act_signals.event.emit,
+                      scroll_method=self.ctx.config.actions.scroll_method)
+        if kind == "crown_farm":
+            self._runner = CrownFarmRunner(self._frames, backend, self._rects,
+                                           games=self.farm_games.value(),
+                                           lobby_every=self.farm_lobby.value(),
+                                           classifier=getattr(self.ctx, "classifier", None), **common)
+        else:
+            self._runner = FreeOfferRunner(self._frames, backend, self._rects, **common)
+        self._runner_kind = kind
         self.act_status.setText("Mode test : aucun clic envoyé…" if dry else
                                 "En cours… (Échap ou bouger la souris pour arrêter)")
         self._refresh_real()
@@ -634,7 +688,7 @@ class TasksPage(Page):
                                   f"en {rep.duration_s:.1f} s")
         if self.ctx.db is not None:
             try:
-                self.ctx.db.add_task_event("free_offer", "test" if rep.dry_run else "real", rep.outcome,
+                self.ctx.db.add_task_event(getattr(self, "_runner_kind", "free_offer"), "test" if rep.dry_run else "real", rep.outcome,
                                            " | ".join(rep.steps)[:2000])
             except Exception:  # noqa: BLE001
                 log.exception("Historique non enregistré")
