@@ -341,6 +341,9 @@ class MainWindow(QMainWindow):
         self._show_anim = anim
 
     def closeEvent(self, event) -> None:
+        hunt = self.pages.get("hunt")
+        if hunt is not None:
+            hunt.stop_real("fermeture d'AXIOM")
         for t in (self.frame_timer, self.tick_timer, self.sys_timer):
             t.stop()
         self.watchdog.stop()

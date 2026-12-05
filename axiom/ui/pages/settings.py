@@ -109,6 +109,18 @@ class SettingsPage(Page):
         game.body.addLayout(grow)
         self.body.addWidget(game)
 
+        # --- Monster Hunter keys ---------------------------------------------------
+        self.keys_editor = None
+        if ctx.profile is not None and ctx.profile.id == "mhw":
+            from ..components.key_bindings import BindingsEditor, shared_bindings
+            keys = Card("Touches — Monster Hunter: World",
+                        "Clavier et souris uniquement. Réglez ici les mêmes touches que dans le jeu "
+                        "(Options → Commandes). Par défaut : commandes PC d'Iceborne (Shacknews) "
+                        "en AZERTY. Touche Fin : arrêt immédiat de l'IA, même dans le jeu.")
+            self.keys_editor = BindingsEditor(shared_bindings(ctx))
+            keys.add(self.keys_editor)
+            self.body.addWidget(keys)
+
         # --- capture --------------------------------------------------------------
         cap = Card("Capture")
         form = QFormLayout()
