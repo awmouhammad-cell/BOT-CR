@@ -43,11 +43,12 @@ FACTORS = (1.0, 0.95, 1.05, 0.9, 1.1, 0.85, 1.15, 0.8, 1.2)
 
 
 def find(frame: np.ndarray, target: Target, min_score: float = MIN_SCORE,
-         region: tuple[int, int, int, int] | None = None) -> Match | None:
+         region: tuple[int, int, int, int] | None = None, downscale: float = 1.0) -> Match | None:
     """Best match of ``target`` in ``frame`` (BGR), or None below ``min_score``.
 
     ``region`` (x0, y0, x1, y1) restricts the search; the match is returned in
-    frame coordinates.
+    frame coordinates. ``downscale`` < 1 searches a reduced image (much faster,
+    for large templates).
     """
     import cv2
     ox = oy = 0
@@ -63,8 +64,13 @@ def find(frame: np.ndarray, target: Target, min_score: float = MIN_SCORE,
     else:
         img = frame[:, :, :3]
         scale_ref = img.shape[1]
+    k = 1.0
+    if downscale < 1.0:
+        k = downscale
+        img = cv2.resize(img, (max(1, int(img.shape[1] * k)), max(1, int(img.shape[0] * k))),
+                         interpolation=cv2.INTER_AREA)
     fh, fw = img.shape[:2]
-    base = scale_ref / max(1, target.frame_w)
+    base = scale_ref * k / max(1, target.frame_w)
     best: Match | None = None
     for f in FACTORS:
         s = base * f
@@ -75,7 +81,7 @@ def find(frame: np.ndarray, target: Target, min_score: float = MIN_SCORE,
         res = cv2.matchTemplate(img, tpl, cv2.TM_CCOEFF_NORMED)
         _, score, _, loc = cv2.minMaxLoc(res)
         if best is None or score > best.score:
-            best = Match(float(score), loc[0] + ox, loc[1] + oy, tw, th)
+            best = Match(float(score), int(loc[0] / k) + ox, int(loc[1] / k) + oy, int(tw / k), int(th / k))
     if best is None or best.score < min_score:
         return None
     return best

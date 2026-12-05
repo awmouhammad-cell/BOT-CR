@@ -21,7 +21,58 @@ from ..themes import palette as P
 
 log = logging.getLogger("axiom.ui.automation")
 
-TASK_NAMES = {"crown_farm": "Farm de couronnes", "free_offer": "Offre gratuite (ancienne version)"}
+TASK_NAMES = {"crown_farm": "Farm de couronnes", "afk_campaign": "Campagne AFK Arena",
+              "afk_daily": "Récompenses gratuites AFK Arena", "free_offer": "Offre gratuite (ancienne version)"}
+
+
+def _crown_farm(frames, backend, rects, params, **k):
+    from ...games.clash_royale.farm import CrownFarmRunner
+    return CrownFarmRunner(frames, backend, rects, games=params["farm_games"],
+                           lobby_every=params["farm_lobby_every"], **k)
+
+
+def _afk_campaign(frames, backend, rects, params, **k):
+    from ...games.afk_arena.routines import CampaignRunner
+    k.pop("classifier", None)
+    return CampaignRunner(frames, backend, rects, stages=params["afk_stages"],
+                          retries=params["afk_retries"], **k)
+
+
+def _afk_daily(frames, backend, rects, params, **k):
+    from ...games.afk_arena.routines import DailyRewardsRunner
+    k.pop("classifier", None)
+    return DailyRewardsRunner(frames, backend, rects, **k)
+
+
+# key -> title, description, warning, [(config field, label, min, max, suffix)], run label, factory
+SPECS = {
+    "crown_farm": (
+        "Farm de couronnes (défaites volontaires)",
+        "AXIOM touche « Combat », ne joue aucune carte, attend l'écran de fin, touche « Rejouer », et "
+        "revient au salon avec « OK » toutes les N parties. Les boutons sont reconnus seuls sur l'image.",
+        "⚠  Chaque défaite coûte des trophées (environ −27 par partie) et donne une victoire gratuite à "
+        "l'adversaire. Les couronnes viennent du bonus du jeu. Contraire aux conditions de Supercell : "
+        "risque de sanction du compte.",
+        [("farm_games", "Nombre de parties :", 1, 50, ""),
+         ("farm_lobby_every", "Retour au salon toutes les", 1, 50, " parties")],
+        "Lancer le farm", _crown_farm),
+    "afk_campaign": (
+        "Campagne : avancer automatiquement (contre l'ordinateur)",
+        "Depuis l'onglet Campagne : « Débuter » → « Combat » → combat en mode AUTO du jeu → VICTOIRE → "
+        "« Niveau suivant », et ainsi de suite. Après une défaite : « Réessayer » le nombre de fois choisi, "
+        "puis arrêt (équipe trop faible pour ce palier).",
+        "⚠  Automatiser des clics est contraire aux conditions de Lilith Games : risque de sanction du compte.",
+        [("afk_stages", "Paliers à gagner :", 1, 200, ""),
+         ("afk_retries", "Nouveaux essais après une défaite :", 0, 10, "")],
+        "Lancer la campagne", _afk_campaign),
+    "afk_daily": (
+        "Récompenses gratuites du jour",
+        "Depuis l'onglet Campagne : coffre AFK (« Récupérer »), récompense rapide GRATUITE, e-mails "
+        "(« Tout récupérer »), cœurs d'amitié (« Envoyer et Recevoir »). Toute option qui affiche des "
+        "diamants est refusée : AXIOM touche « Fermer ».",
+        "⚠  Automatiser des clics est contraire aux conditions de Lilith Games : risque de sanction du compte.",
+        [], "Récupérer maintenant", _afk_daily),
+}
 
 
 def make_table(headers: list[str], stretch_last: bool = True) -> QTableWidget:
@@ -86,14 +137,15 @@ class AutomationPage(Page):
         safety.body.addLayout(row)
         self.body.addWidget(safety)
 
-        self.b_test = self.b_run = self.b_stop = None
-        if "crown_farm" in autos:
-            self._build_farm()
-        else:
+        self.buttons: dict[str, tuple[QPushButton, QPushButton, QPushButton]] = {}
+        self.spins: dict[str, QSpinBox] = {}
+        for key in autos:
+            if key in SPECS:
+                self._build_card(key)
+        if not self.buttons:
             self.body.addWidget(Banner(
                 f"Aucune automatisation n'existe encore pour {name}. Les écrans et les boutons du jeu "
-                "doivent d'abord être appris à partir de vos captures (page Vision : enregistrez des "
-                "captures et étiquetez-les). Rien ne sera cliqué dans ce jeu pour l'instant.",
+                "doivent d'abord être appris à partir de vos captures. Rien ne sera cliqué dans ce jeu.",
                 "info", f"{name} : en préparation"))
 
         logc = Card("Déroulement")
@@ -110,59 +162,51 @@ class AutomationPage(Page):
         self.body.addStretch(1)
         self._refresh()
 
-    # -- Clash Royale: crown farm -------------------------------------------------------
-    def _build_farm(self) -> None:
+    def _build_card(self, key: str) -> None:
+        title, desc, warning, params, run_label, _factory = SPECS[key]
         a = self.ctx.config.actions
-        card = Card("Farm de couronnes (défaites volontaires)",
-                    "AXIOM touche « Combat », ne joue aucune carte, attend l'écran de fin, touche "
-                    "« Rejouer », et revient au salon avec « OK » toutes les N parties. Les boutons sont "
-                    "reconnus seuls sur l'image.")
-        card.add(label("⚠  Chaque défaite coûte des trophées (environ −27 par partie) et donne une "
-                       "victoire gratuite à l'adversaire. Les couronnes viennent du bonus du jeu. "
-                       "Contraire aux conditions de Supercell : risque de sanction du compte.",
-                       "Muted", wrap=True)).setStyleSheet(f"color: {P.WARNING};")
-        row = QHBoxLayout()
-        row.addWidget(label("Nombre de parties :", "Muted"))
-        self.farm_games = QSpinBox()
-        self.farm_games.setRange(1, 50)
-        self.farm_games.setValue(a.farm_games)
-        self.farm_games.valueChanged.connect(self._farm_settings)
-        row.addWidget(self.farm_games)
-        row.addWidget(label("Retour au salon toutes les", "Muted"))
-        self.farm_lobby = QSpinBox()
-        self.farm_lobby.setRange(1, 50)
-        self.farm_lobby.setValue(a.farm_lobby_every)
-        self.farm_lobby.valueChanged.connect(self._farm_settings)
-        row.addWidget(self.farm_lobby)
-        row.addWidget(label("parties", "Muted"))
-        row.addStretch(1)
-        card.body.addLayout(row)
+        card = Card(title, desc)
+        card.add(label(warning, "Muted", wrap=True)).setStyleSheet(f"color: {P.WARNING};")
+        if params:
+            row = QHBoxLayout()
+            for field, text, lo, hi, suffix in params:
+                row.addWidget(label(text, "Muted"))
+                sp = QSpinBox()
+                sp.setRange(lo, hi)
+                sp.setValue(int(getattr(a, field)))
+                if suffix:
+                    sp.setSuffix(suffix)
+                sp.valueChanged.connect(lambda v, f=field: self._param_changed(f, v))
+                self.spins[field] = sp
+                row.addWidget(sp)
+            row.addStretch(1)
+            card.body.addLayout(row)
         row2 = QHBoxLayout()
-        self.b_test = QPushButton(icon("search", P.TEXT), " Tester (sans cliquer)")
-        self.b_run = QPushButton(icon("play", P.TEXT), " Lancer le farm")
-        self.b_run.setObjectName("Primary")
-        self.b_stop = QPushButton(icon("stop", P.TEXT), " Arrêter")
-        self.b_test.clicked.connect(lambda: self.run_real(dry=True))
-        self.b_run.clicked.connect(lambda: self.run_real(dry=False))
-        self.b_stop.clicked.connect(self.stop_real)
-        for b in (self.b_test, self.b_run, self.b_stop):
+        b_test = QPushButton(icon("search", P.TEXT), " Tester (sans cliquer)")
+        b_run = QPushButton(icon("play", P.TEXT), f" {run_label}")
+        b_run.setObjectName("Primary")
+        b_stop = QPushButton(icon("stop", P.TEXT), " Arrêter")
+        b_test.clicked.connect(lambda: self.run_real(dry=True, kind=key))
+        b_run.clicked.connect(lambda: self.run_real(dry=False, kind=key))
+        b_stop.clicked.connect(self.stop_real)
+        for b in (b_test, b_run, b_stop):
             row2.addWidget(b)
         row2.addStretch(1)
         card.body.addLayout(row2)
+        self.buttons[key] = (b_test, b_run, b_stop)
         self.body.addWidget(card)
 
-    def _farm_settings(self) -> None:
-        self.ctx.config.actions.farm_games = self.farm_games.value()
-        self.ctx.config.actions.farm_lobby_every = self.farm_lobby.value()
+    def _param_changed(self, field: str, value: int) -> None:
+        setattr(self.ctx.config.actions, field, int(value))
         self.ctx.save_config()
 
     # -- common --------------------------------------------------------------------------
     def _refresh(self) -> None:
         running = self._runner is not None
-        if self.b_test is not None:
-            self.b_test.setEnabled(not running)
-            self.b_run.setEnabled(not running and self.ctx.config.actions.real_enabled)
-            self.b_stop.setEnabled(running)
+        for b_test, b_run, b_stop in self.buttons.values():
+            b_test.setEnabled(not running)
+            b_run.setEnabled(not running and self.ctx.config.actions.real_enabled)
+            b_stop.setEnabled(running)
         if not running and not self.act_status.text().startswith("Résultat"):
             self.act_status.setText("Démarrez la capture du jeu (Accueil), puis « Tester ». Le test "
                                     "montre ce qu'AXIOM reconnaît sans rien cliquer.")
@@ -204,10 +248,10 @@ class AutomationPage(Page):
         except Exception:  # noqa: BLE001
             return getattr(window, "client_rect", None), getattr(window, "rect", None)
 
-    def run_real(self, dry: bool, kind: str = "crown_farm") -> None:
+    def run_real(self, dry: bool, kind: str = "") -> None:
         from ...actions.input import ActionError, DryRunInput, WinInput
-        from ...games.clash_royale.farm import CrownFarmRunner
-        if self._runner is not None:
+        kind = kind or next(iter(self.buttons), "")
+        if self._runner is not None or kind not in SPECS:
             return
         frame, _window = self._frames()
         if frame is None:
@@ -222,11 +266,11 @@ class AutomationPage(Page):
             self.act_status.setText(str(exc))
             return
         self._act_rows = []
-        self._runner = CrownFarmRunner(self._frames, backend, self._rects,
-                                       on_event=self._signals.event.emit,
-                                       scroll_method=self.ctx.config.actions.scroll_method,
-                                       games=self.farm_games.value(), lobby_every=self.farm_lobby.value(),
-                                       classifier=self.ctx.classifier)
+        a = self.ctx.config.actions
+        params = {f: int(getattr(a, f)) for f in ("farm_games", "farm_lobby_every", "afk_stages", "afk_retries")}
+        self._runner = SPECS[kind][5](self._frames, backend, self._rects, params,
+                                      on_event=self._signals.event.emit, scroll_method=a.scroll_method,
+                                      classifier=self.ctx.classifier)
         self._runner_kind = kind
         self.act_status.setText("Mode test : aucun clic envoyé…" if dry else
                                 "En cours… (Échap ou bouger la souris pour arrêter)")
@@ -253,7 +297,7 @@ class AutomationPage(Page):
         if self.ctx.db is not None:
             try:
                 self.ctx.db.add_task_event(self._runner_kind, "test" if rep.dry_run else "real",
-                                           rep.outcome, f"parties={rep.count} | " + " | ".join(rep.steps))
+                                           rep.outcome, f"nombre={rep.count} | " + " | ".join(rep.steps))
             except Exception:  # noqa: BLE001
                 log.exception("Historique non enregistré")
         self._refresh_history()

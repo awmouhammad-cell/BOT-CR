@@ -97,6 +97,9 @@ def check_modules(ctx: AppContext) -> str:
     if "crown_farm" in ctx.profile.automations:
         from ..games.clash_royale.farm import templates
         templates()  # raises if the built-in button images are missing from the install
+    if ctx.profile.id == "afk_arena":
+        from ..games.afk_arena.routines import templates as afk_templates
+        afk_templates()
     builtin = getattr(ctx.profile, "builtin_screen_model", None)
     ctx.classifier = load_default(game_models_dir(ctx.paths.models_dir, ctx.profile.id), builtin)
     if ctx.classifier is not None:

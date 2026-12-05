@@ -1,1 +1,1 @@
-"""AFK Arena (Lilith Games). Profile only: no automation yet."""
+"""AFK Arena (Lilith Games): campaign progression and free daily rewards."""

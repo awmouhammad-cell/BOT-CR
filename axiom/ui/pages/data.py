@@ -62,7 +62,7 @@ class StatsPage(Page):
         agrid.setSpacing(12)
         self.auto_tiles = {
             "real": StatTile("Exécutions dans le jeu réel"),
-            "farm_games": StatTile("Parties de farm terminées"),
+            "farm_games": StatTile("Parties de farm / paliers gagnés"),
             "tests": StatTile("Tests (sans clic)"),
             "model": StatTile("Précision du modèle d'écrans"),
         }
@@ -107,10 +107,10 @@ class StatsPage(Page):
         t["real"].set(str(len(real)), f"{sum(e['state'] == 'terminé' for e in real)} terminée(s) normalement")
         games = 0
         for e in real:
-            if e["task_id"] == "crown_farm":
-                m = re.match(r"parties=(\d+)", e["detail"] or "")
+            if e["task_id"] in ("crown_farm", "afk_campaign"):
+                m = re.match(r"(?:parties|nombre)=(\d+)", e["detail"] or "")
                 games += int(m.group(1)) if m else 0
-        t["farm_games"].set(str(games), "comptées sur l'écran de fin")
+        t["farm_games"].set(str(games), "comptés sur l'écran de fin")
         t["tests"].set(str(len(events) - len(real)))
         clf = self.ctx.classifier
         if clf is not None and clf.ready:

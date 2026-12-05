@@ -73,6 +73,8 @@ class ActionsConfig:
     scroll_method: str = "drag"   # drag (swipe) | wheel
     farm_games: int = 5
     farm_lobby_every: int = 5
+    afk_stages: int = 10
+    afk_retries: int = 1
 
 
 @dataclass
@@ -125,6 +127,8 @@ class AppConfig:
             self.actions.scroll_method = "drag"
         self.actions.farm_games = int(_clamp(self.actions.farm_games, 1, 50))
         self.actions.farm_lobby_every = int(_clamp(self.actions.farm_lobby_every, 1, 50))
+        self.actions.afk_stages = int(_clamp(self.actions.afk_stages, 1, 200))
+        self.actions.afk_retries = int(_clamp(self.actions.afk_retries, 0, 10))
         self.schema_version = CONFIG_SCHEMA_VERSION
         return self
 

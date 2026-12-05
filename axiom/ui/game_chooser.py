@@ -12,7 +12,7 @@ from .themes import palette as P
 
 DESCRIPTIONS = {
     "clash_royale": "Farm de couronnes par défaites volontaires",
-    "afk_arena": "Reconnaissance des écrans (automatisations à venir)",
+    "afk_arena": "Campagne automatique et récompenses gratuites du jour",
 }
 
 

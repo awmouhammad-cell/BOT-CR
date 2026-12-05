@@ -1,7 +1,7 @@
 """AFK Arena profile.
 
-Window detection only for now. Screens and buttons will be learnt from the
-user's captures before any automation is added.
+Campaign progression and free daily rewards, recognised with buttons cut
+from the user's videos (see ``routines.py``).
 """
 
 from __future__ import annotations
@@ -15,5 +15,5 @@ AFK_ARENA = GameProfile(
     host=GOOGLE_PLAY_GAMES,
     title_keywords=("afk arena",),
     portrait=True,
-    automations=(),
+    automations=("afk_campaign", "afk_daily"),
 )

@@ -13,10 +13,11 @@ def test_clash_royale_pages(qtbot, qapp, ctx):  # noqa: F811
     assert set(w.pages) == {"home", "vision", "automation", "stats", "memory", "journal", "settings"}
     w.navigate("automation", animate=False)
     a = w.pages["automation"]
-    assert a.b_run is not None and not a.b_run.isEnabled()   # real actions not allowed yet
+    assert set(a.buttons) == {"crown_farm"}
+    assert not a.buttons["crown_farm"][1].isEnabled()        # real actions not allowed yet
     a.run_real(dry=True)                                      # test source: refused, no runner
     assert a._runner is None and "Aucune image" in a.act_status.text()
-    ctx.db.add_task_event("crown_farm", "real", "terminé", "parties=4 | Partie 4/4 terminée.")
+    ctx.db.add_task_event("crown_farm", "real", "terminé", "nombre=4 | Partie 4/4 terminée.")
     w.navigate("stats", animate=False)
     w.pages["stats"].on_shown()
     assert w.pages["stats"].auto_tiles["farm_games"].findChildren(object)
@@ -24,14 +25,16 @@ def test_clash_royale_pages(qtbot, qapp, ctx):  # noqa: F811
     w.close()
 
 
-def test_afk_arena_has_no_automation(qtbot, qapp, tmp_path):
+def test_afk_arena_automations(qtbot, qapp, tmp_path):
     c = build_context(parse_args(["--home", str(tmp_path), "--test-source", "--game", "afk_arena"]))
     try:
         assert choose_game(c)               # --game skips the chooser
         ctrl, _ = run_startup(qtbot, qapp, c, splash=False)
         assert c.profile.id == "afk_arena"
         a = ctrl.window.pages["automation"]
-        assert a.b_run is None
+        assert set(a.buttons) == {"afk_campaign", "afk_daily"}
+        a.spins["afk_stages"].setValue(7)
+        assert c.config.actions.afk_stages == 7
         ctrl.window.close()
     finally:
         if c.capture:

@@ -1,0 +1,93 @@
+{
+ "notice": "Petits éléments d'interface découpés dans des vidéos de l'utilisateur (aucune donnée personnelle). frame_w = largeur de la vidéo d'origine.",
+ "templates": {
+  "debuter": {
+   "frame_w": 574,
+   "frame_h": 1032
+  },
+  "fast_icon": {
+   "frame_w": 574,
+   "frame_h": 1032
+  },
+  "email_icon": {
+   "frame_w": 574,
+   "frame_h": 1032
+  },
+  "amis_icon": {
+   "frame_w": 574,
+   "frame_h": 1032
+  },
+  "afk_title": {
+   "frame_w": 574,
+   "frame_h": 1032
+  },
+  "afk_recuperer": {
+   "frame_w": 574,
+   "frame_h": 1032
+  },
+  "fast_title": {
+   "frame_w": 574,
+   "frame_h": 1032
+  },
+  "fast_recuperer": {
+   "frame_w": 574,
+   "frame_h": 1032
+  },
+  "diamond": {
+   "frame_w": 574,
+   "frame_h": 1032
+  },
+  "fermer": {
+   "frame_w": 574,
+   "frame_h": 1032
+  },
+  "combat": {
+   "frame_w": 574,
+   "frame_h": 1032
+  },
+  "victoire": {
+   "frame_w": 574,
+   "frame_h": 1032
+  },
+  "niveau_suivant": {
+   "frame_w": 574,
+   "frame_h": 1032
+  },
+  "defaite": {
+   "frame_w": 574,
+   "frame_h": 1032
+  },
+  "reessayer": {
+   "frame_w": 574,
+   "frame_h": 1032
+  },
+  "levelup": {
+   "frame_w": 574,
+   "frame_h": 1032
+  },
+  "pause": {
+   "frame_w": 574,
+   "frame_h": 1032
+  },
+  "mail_title": {
+   "frame_w": 574,
+   "frame_h": 1032
+  },
+  "tout_recuperer": {
+   "frame_w": 574,
+   "frame_h": 1032
+  },
+  "amis_title": {
+   "frame_w": 574,
+   "frame_h": 1032
+  },
+  "envoyer_recevoir": {
+   "frame_w": 574,
+   "frame_h": 1032
+  },
+  "back": {
+   "frame_w": 574,
+   "frame_h": 1032
+  }
+ }
+}
