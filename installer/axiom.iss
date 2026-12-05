@@ -4,7 +4,7 @@
 
 #define AppName "AXIOM"
 #ifndef AppVersion
-  #define AppVersion "0.7.0"
+  #define AppVersion "0.8.0"
 #endif
 
 [Setup]
@@ -26,6 +26,12 @@ WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequiredOverridesAllowed=dialog
+; Updating from inside AXIOM: close the running AXIOM instead of failing on files in use.
+CloseApplications=force
+CloseApplicationsFilter=*.exe,*.dll,*.pyd
+RestartApplications=yes
+UsePreviousAppDir=yes
+UsePreviousPrivileges=yes
 
 [Languages]
 Name: "french"; MessagesFile: "compiler:Languages\French.isl"
