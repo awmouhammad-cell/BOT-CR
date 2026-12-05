@@ -54,7 +54,7 @@ class HomePage(Page):
 
         video_card = Card("Aperçu en direct", shadow=False)
         self.video = VideoView("Capture arrêtée.\nCliquez sur « Démarrer » pour rechercher "
-                               "Clash Royale dans Google Play Jeux.")
+                               f"{ctx.profile.display_name if ctx.profile else 'le jeu'}.")
         self.video.setMinimumHeight(420)
         video_card.add(self.video, 1)
         self.video_info = label("", "Dim")
@@ -84,7 +84,7 @@ class HomePage(Page):
 
         st = Card("État")
         self.kv = KeyValueGrid([
-            ("software", "Logiciel"), ("host", "Google Play Jeux"), ("game", ctx.profile.display_name if ctx.profile else "Jeu"),
+            ("software", "Logiciel"), ("host", ctx.profile.host.display_name if ctx.profile else "Plateforme"), ("game", ctx.profile.display_name if ctx.profile else "Jeu"),
             ("method", "Méthode de capture"), ("resolution", "Résolution réelle"),
             ("foreground", "Jeu au premier plan"), ("background", "Images en arrière-plan"),
             ("gamestate", "État du jeu"),

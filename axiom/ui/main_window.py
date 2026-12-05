@@ -21,6 +21,7 @@ from .icons import icon
 from .logo import app_icon, render_pixmap
 from .pages.data import MemoryPage, StatsPage
 from .pages.home import STATE_COLORS, HomePage
+from .pages.hunt import HuntPage
 from .pages.journal import JournalPage
 from .pages.automation import AutomationPage
 from .pages.settings import SettingsPage
@@ -32,6 +33,13 @@ log = logging.getLogger("axiom.ui.main")
 NAV = [("home", "Accueil"), ("vision", "Vision"), ("automation", "Automatisation"),
        ("stats", "Statistiques"), ("memory", "Mémoire"),
        ("journal", "Journal"), ("settings", "Paramètres")]
+
+
+def nav_for(profile) -> list[tuple[str, str]]:
+    """Monster Hunter gets the « Chasse » page instead of the tap automations."""
+    if profile is not None and profile.id == "mhw":
+        return [("hunt", "Chasse") if k == "automation" else (k, t) for k, t in NAV]
+    return list(NAV)
 
 
 class UiWatchdog:
@@ -73,6 +81,7 @@ class MainWindow(QMainWindow):
     def __init__(self, ctx):
         super().__init__()
         self.ctx = ctx
+        self.nav = nav_for(ctx.profile)
         self.setWindowTitle(f"AXIOM — {__slogan__}")
         self.setWindowIcon(app_icon())
         self.resize(1440, 900)
@@ -97,7 +106,8 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(root)
 
         self.pages = {}
-        for cls in (HomePage, VisionPage, AutomationPage, StatsPage,
+        action_page = HuntPage if "hunt" in dict(self.nav) else AutomationPage
+        for cls in (HomePage, VisionPage, action_page, StatsPage,
                     MemoryPage, JournalPage, SettingsPage):
             page = cls(ctx)
             self.pages[page.key] = page
@@ -121,7 +131,7 @@ class MainWindow(QMainWindow):
         QShortcut(QKeySequence("Ctrl+Shift+X"), self, activated=self.emergency_stop)
         QShortcut(QKeySequence("Ctrl+Return"), self,
                   activated=lambda: ctx.capture and ctx.capture.start())
-        for i, (key, _) in enumerate(NAV[:9], start=1):
+        for i, (key, _) in enumerate(self.nav[:9], start=1):
             QShortcut(QKeySequence(f"Ctrl+{i}"), self, activated=lambda k=key: self.navigate(k))
 
         start = ctx.config.interface.last_page if ctx.config.interface.last_page in self.pages else "home"
@@ -156,7 +166,7 @@ class MainWindow(QMainWindow):
         self.nav_group = QButtonGroup(self)
         self.nav_group.setExclusive(True)
         self.nav_buttons: dict[str, QPushButton] = {}
-        for i, (key, text) in enumerate(NAV, start=1):
+        for i, (key, text) in enumerate(self.nav, start=1):
             b = QPushButton(f"  {text}")
             b.setObjectName("NavButton")
             b.setCheckable(True)
@@ -184,7 +194,8 @@ class MainWindow(QMainWindow):
         h.setContentsMargins(28, 8, 28, 8)
         h.setSpacing(10)
         h.addStretch(1)
-        self.pill_host = StatusPill("Google Play Jeux : —")
+        self.host_name = self.ctx.profile.host.display_name if self.ctx.profile else "Plateforme"
+        self.pill_host = StatusPill(f"{self.host_name} : —")
         self.pill_capture = StatusPill("Capture : arrêtée")
         self.pill_errors = StatusPill("Aucune erreur", P.SUCCESS)
         for p in (self.pill_host, self.pill_capture, self.pill_errors):
@@ -236,7 +247,7 @@ class MainWindow(QMainWindow):
         self._last_seq = seq
         self._classify(frame)
         page = self.current_page()
-        if page.key in ("home", "vision"):
+        if page.key in ("home", "vision", "hunt"):
             page.on_frame(seq, frame)
 
     def _classify(self, frame) -> None:
@@ -268,11 +279,11 @@ class MainWindow(QMainWindow):
         self._feed_state_machine(s)
         det = (s.detection if s and s.detection else None) or ctx.last_detection
         if det is None or not det.platform_supported:
-            self.pill_host.set("Google Play Jeux : non vérifié", P.TEXT_DIM)
+            self.pill_host.set(f"{self.host_name} : non vérifié", P.TEXT_DIM)
         elif det.host_running:
-            self.pill_host.set("Google Play Jeux : détecté", P.SUCCESS)
+            self.pill_host.set(f"{self.host_name} : détecté", P.SUCCESS)
         else:
-            self.pill_host.set("Google Play Jeux : non détecté", P.WARNING)
+            self.pill_host.set(f"{self.host_name} : non détecté", P.WARNING)
         if s is None or not cap.running:
             self.pill_capture.set("Capture : arrêtée", P.TEXT_DIM)
         else:
@@ -307,7 +318,7 @@ class MainWindow(QMainWindow):
     # -- lifecycle -------------------------------------------------------------------
     def emergency_stop(self) -> None:
         log.warning("ARRÊT D'URGENCE demandé (Ctrl+Maj+X) : actions et capture arrêtées.")
-        tasks = self.pages.get("automation")
+        tasks = self.pages.get("automation") or self.pages.get("hunt")
         if tasks is not None and hasattr(tasks, "stop_real"):
             tasks.stop_real()
         if self.ctx.capture:

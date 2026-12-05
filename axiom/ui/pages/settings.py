@@ -412,7 +412,8 @@ class SettingsPage(Page):
         self.ctx.save_config()
 
     def _switch_game(self) -> None:
-        tasks = self.window().pages.get("automation") if hasattr(self.window(), "pages") else None
+        pages = getattr(self.window(), "pages", {})
+        tasks = pages.get("automation") or pages.get("hunt")
         if tasks is not None and getattr(tasks, "_runner", None) is not None:
             QMessageBox.information(self, "Changer de jeu", "Arrêtez d'abord l'automatisation en cours.")
             return

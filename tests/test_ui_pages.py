@@ -46,6 +46,6 @@ def test_afk_arena_automations(qtbot, qapp, tmp_path):
 def test_game_chooser(qtbot, qapp):
     d = GameChooser("afk_arena")
     qtbot.addWidget(d)
-    assert set(d.buttons) == {"clash_royale", "afk_arena"}
+    assert set(d.buttons) == {"clash_royale", "afk_arena", "mhw"}
     d.buttons["clash_royale"].click()
     assert d.choice == "clash_royale"
