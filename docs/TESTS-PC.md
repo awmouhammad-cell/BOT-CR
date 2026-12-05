@@ -154,3 +154,18 @@ produire `installer\Output\AXIOM-Setup-0.1.0.exe`. Ce build n'est pas une versio
    les couleurs seront calibrées dessus.
 6. Ctrl+Maj+X : la capture s'arrête (aucune touche n'est envoyée au jeu dans cette version).
 
+## V0.10 — Monster Hunter: World (survie automatique, clavier et souris)
+1. Paramètres → **Touches** : vérifier chaque touche avec Options → Commandes du jeu ; « Modifier »
+   puis appuyer sur la touche ou cliquer le bouton de souris utilisé dans le jeu.
+2. Dans le jeu, mettre une **potion** dans le raccourci 1 et un **antidote** dans le raccourci 2 (ou
+   choisir d'autres raccourcis dans la page Chasse).
+3. Page Chasse → Démarrer la capture : cadres Vie / Endurance sur les jauges, tuile Combat « aucun »
+   au calme, « ciblé par le monstre » quand un monstre vous attaque.
+4. Zone d'entraînement : « Tester les commandes » → Combo de base → **Envoyer au jeu dans 3 s**, cliquer
+   dans le jeu : le personnage doit faire l'enchaînement. Me dire si c'est trop lent / trop rapide.
+5. Cocher l'autorisation, **Démarrer l'IA**, se faire toucher sous 45 % de vie : le personnage boit,
+   l'historique indique « soin confirmé à l'écran ».
+6. Appuyer sur **Fin** dans le jeu : l'IA s'arrête et relâche tout. Alt+Tab hors du jeu : plus aucune
+   touche envoyée (« en attente »).
+7. Envoyez-moi 3-4 captures 1920×1080 de votre jeu (calme, combat, empoisonné, arme de mêlée) pour
+   confirmer les couleurs.

@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.10.0] — Monster Hunter: World, IA V0.2 : survie automatique (version de test)
+
+### Ajouté
+- Contrôle **clavier et souris** : touches physiques envoyées au jeu, réglables dans Paramètres →
+  Touches (par défaut : commandes PC d'Iceborne en AZERTY). Rien n'est envoyé si le jeu n'est pas au
+  premier plan ; touche **Fin** = arrêt immédiat depuis le jeu ; tout est relâché à chaque arrêt.
+- **Survie automatique** : potion sous un seuil de vie réglable, antidote quand la jauge devient
+  violette, avec vérification à l'écran (2 échecs → ce soin s'arrête et la raison est affichée).
+- Lecture du **poison** et de l'**état de combat** (anneau blanc / jaune / rouge de la mini-carte) ;
+  tranchant préparé (toujours affiché « incertain »).
+- **Combos de l'épée et bouclier** jouables à la demande (essai à blanc ou envoi au jeu après 3 s).
+
+### Modifié
+- Couleurs et zone des jauges mesurées sur des captures du jeu (les réglages de la 0.9 auraient
+  manqué la vie, plus pâle que prévu, et l'endurance, plus basse).
+
+### Limites
+- Non testé dans le jeu. Pas de déplacement, de recherche du monstre ni de combat automatique.
+
 ## [0.9.0] — Monster Hunter: World, V0.1 observation (version de test)
 
 ### Ajouté

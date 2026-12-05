@@ -8,13 +8,15 @@ PC** ou **Steam**), reconnaît ses écrans et ses boutons, et peut exécuter des
 autorisation. Au lancement, on choisit le jeu : **Clash Royale**, **AFK Arena** ou
 **Monster Hunter: World**.
 
-> **État actuel : V0.9 (version de test).**
+> **État actuel : V0.10 (version de test).**
 > - Clash Royale : farm de couronnes par défaites volontaires (Combat → aucune carte jouée →
 >   Rejouer, retour au salon toutes les N parties). Désactivé tant que vous ne l'autorisez pas.
 > - AFK Arena : campagne automatique contre l'ordinateur (mode AUTO du jeu) et récompenses
 >   gratuites du jour (coffre AFK, récompense rapide gratuite, e-mails, cœurs d'amitié).
-> - Monster Hunter: World : début de l'IA de chasse, **observation seulement** (lecture de la vie
->   et de l'endurance, base de connaissances sourcée). Voir
+> - Monster Hunter: World : IA de chasse en construction — lecture de la vie, de l'endurance, du
+>   poison et de l'état de combat ; **survie automatique** (potion, antidote) au clavier et à la
+>   souris, touches réglables ; combos de l'épée et bouclier à la demande. Pas encore de
+>   déplacement ni de combat automatique. Voir
 >   [docs/mhw/ARCHITECTURE.md](docs/mhw/ARCHITECTURE.md).
 >
 > Voir [CHANGELOG.md](CHANGELOG.md) et [docs/ROADMAP.md](docs/ROADMAP.md).

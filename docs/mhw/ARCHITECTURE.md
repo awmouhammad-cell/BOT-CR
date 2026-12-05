@@ -1,6 +1,6 @@
 # IA de chasse pour Monster Hunter: World — architecture
 
-État : **V0.1 (observation)**. Ce document décrit l'architecture complète visée et dit,
+État : **V0.2 (lecture de l'écran + survie automatique, clavier et souris)**. Ce document décrit l'architecture complète visée et dit,
 module par module, ce qui existe vraiment.
 
 ## Principes
@@ -43,12 +43,18 @@ erreur…) passent par le bus d'évènements d'AXIOM et sont enregistrés en bas
 |---|---|---|
 | Profil du jeu, détection Steam | `axiom/games/mhw/profile.py`, `hosts.py` | **fait** (titre de fenêtre exact non vérifié) |
 | Connaissances sourcées | `axiom/games/mhw/knowledge/` | **fait** : 14 armes, 71 grands monstres, Grand Jagras détaillé, épée et bouclier (entrées manette), HUD, émouchets |
-| Vie et endurance | `perception/hud.py` | **fait**, couleurs à confirmer sur captures |
+| Vie et endurance | `perception/hud.py` | **fait** : couleurs mesurées sur captures publiques, à confirmer sur les vôtres |
+| Poison (jauge de vie violette, sur la ligne de la vie) | `perception/hud.py` | **fait**, couleur supposée |
+| Repéré / combat / ciblé (anneau de la mini-carte) | `perception/minimap.py` | **fait** : rouge et blanc validés sur captures publiques ; jaune supposé |
+| Tranchant (7 couleurs) | `perception/sharpness.py` | préparé, toujours « incertain », non utilisé pour décider |
+| Modèle du monde | `world.py` | **fait** |
 | Tableau honnête des lectures | `perception/status.py`, page Chasse | **fait** |
-| Temps de quête (aiguilles du cadran) | — | V0.2, captures nécessaires |
-| Tranchant, altérations, objets | — | V0.2, captures nécessaires |
-| Contrôle (manette virtuelle ViGEm + clavier de secours, relâchement de tout) | — | V0.2 |
-| Survie (soin selon seuil, antidote, aiguiser hors danger) | — | V0.2 |
+| Contrôle clavier + souris (touches physiques, réglables, relâchement de tout, touche Fin) | `control/` | **fait** |
+| Survie (potion sous seuil, antidote, vérification à l'écran, abandon après 2 échecs) | `survival.py`, `brain.py` | **fait** |
+| Combos épée et bouclier (à la demande) | `combat/sword_and_shield.py` | **fait**, délais non mesurés |
+| Temps de quête (aiguilles du cadran) | — | captures nécessaires |
+| Objets (barre d'objets) | — | captures nécessaires ; en attendant raccourcis 1-8 |
+| Aiguiser hors danger | — | après confirmation du tranchant |
 | Navigation (mini-carte, carte, émouchets, traces, graphe de points, détection de blocage) | — | V0.3 |
 | Combat épée et bouclier (approche, garde, esquive, combos sourcés) | — | V0.4 |
 | Chasse complète du Grand Jagras | — | V0.5 |
@@ -68,13 +74,15 @@ erreur…) passent par le bus d'évènements d'AXIOM et sont enregistrés en bas
 - **Monstre** : en V0.4, d'abord indices du HUD (œil de la mini-carte, jauge de combat), puis
   éventuellement un petit détecteur entraîné sur vos vidéos.
 
-## Contrôle prévu
+## Contrôle (V0.2)
 
-Les guides documentent les commandes **à la manette** ; les touches clavier PC par défaut n'ont pas
-pu être toutes vérifiées. Le choix est donc une **manette virtuelle** (pilote ViGEmBus + `vgamepad`,
-gratuits), avec un **clavier de secours** dont chaque touche est configurable. Toute action est une
-pression courte avec durée maximale ; `release_all()` est appelé à l'arrêt, à l'arrêt d'urgence et
-en cas d'erreur.
+**Clavier et souris uniquement**, comme demandé. Les touches par défaut sont les commandes PC
+d'Iceborne (Shacknews, « Type 1 ») écrites pour un clavier AZERTY ; chacune se change dans
+Paramètres → Touches en appuyant sur la touche voulue. AXIOM enregistre la **touche physique**
+(scan code) et l'envoie par `SendInput`, donc la disposition du clavier ne compte pas. Toute action
+est une pression courte à durée bornée ; `release_all()` est appelé à l'arrêt, à l'arrêt d'urgence
+(Ctrl+Maj+X dans AXIOM, **Fin** depuis le jeu), quand le jeu perd le premier plan et en cas d'erreur.
+Rien n'est envoyé si le jeu n'est pas au premier plan.
 
 ## Apprentissage prévu (V0.6)
 
@@ -90,10 +98,14 @@ chasses ; sinon retour à la précédente. Tout est stocké sur le PC (SQLite).
   construction de la page Chasse.
 - **Sur votre PC** : voir docs/TESTS-PC.md, section V0.9.
 
-## Limites actuelles (V0.1)
+## Limites actuelles (V0.2)
 
-- Aucun test dans le vrai jeu : je n'y ai pas accès. Les couleurs des jauges sont supposées.
+- Aucun test dans le vrai jeu : je n'y ai pas accès. Les couleurs et positions viennent de captures
+  publiques (basse résolution), pas des vôtres.
+- Les objets sont utilisés par vos raccourcis clavier (1-8) : l'IA ne lit pas encore la barre d'objets
+  et ne sait pas combien de potions il vous reste (elle s'en aperçoit quand la vie ne remonte pas).
 - Le pourcentage est relatif à la plus longue jauge vue, pas une valeur exacte de points de vie.
   La jauge de vie change de taille entre hors combat et combat (documenté) : à vérifier sur
   captures ; si c'est le cas, il faudra deux références.
-- L'IA ne contrôle pas encore le personnage.
+- L'IA ne se déplace pas, ne cherche pas le monstre et ne combat pas seule (elle ne voit pas encore le
+  monstre). Les combos de l'épée et bouclier se jouent à la demande, pour régler les délais.
