@@ -42,7 +42,7 @@ jobs:
         shell: pwsh
         run: |
           $h = "$env:RUNNER_TEMP\axiom-gui"
-          $p = Start-Process dist\AXIOM\AXIOM.exe -ArgumentList "--home", $h -PassThru
+          $p = Start-Process dist\AXIOM\AXIOM.exe -ArgumentList "--home", $h, "--game", "clash_royale" -PassThru
           Start-Sleep -Seconds 20
           if ($p.HasExited) { throw "AXIOM.exe s'est fermé tout seul (code $($p.ExitCode))" }
           Stop-Process -Id $p.Id -Force
