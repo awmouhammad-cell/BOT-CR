@@ -5,8 +5,9 @@ from __future__ import annotations
 from .afk_arena.profile import AFK_ARENA
 from .base import GameProfile
 from .clash_royale.profile import CLASH_ROYALE
+from .mhw.profile import MHW
 
-_PROFILES: dict[str, GameProfile] = {p.id: p for p in (CLASH_ROYALE, AFK_ARENA)}
+_PROFILES: dict[str, GameProfile] = {p.id: p for p in (CLASH_ROYALE, AFK_ARENA, MHW)}
 
 
 def register(profile: GameProfile) -> None:

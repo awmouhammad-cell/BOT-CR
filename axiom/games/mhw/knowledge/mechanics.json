@@ -1,0 +1,107 @@
+{
+ "notice": "Mécaniques vérifiées dans des sources publiques ; 'verified' indique le niveau de confiance.",
+ "hud": {
+  "source": [
+   "https://samurai-gamers.com/monsterhunterworld/game-screen-guide/",
+   "https://primagames.com/tips/monster-hunter-world-understanding-hud"
+  ],
+  "elements": [
+   {
+    "id": "health",
+    "fr": "Jauge de vie",
+    "fact": "En haut à gauche ; réduite en temps normal, s'agrandit automatiquement en combat.",
+    "verified": true
+   },
+   {
+    "id": "stamina",
+    "fr": "Jauge d'endurance",
+    "fact": "Sous la vie ; baisse en courant ou avec certaines attaques, remonte avec le temps ; maximum augmenté en mangeant (ex. steak bien cuit).",
+    "verified": true
+   },
+   {
+    "id": "sharpness",
+    "fr": "Tranchant (armes de mêlée)",
+    "fact": "Petite barre sous la vie et l'endurance ; passe du vert au rouge en attaquant.",
+    "verified": true
+   },
+   {
+    "id": "quest_clock",
+    "fr": "Horloge de quête",
+    "fact": "Cadran à aiguilles : la quête échoue quand l'aiguille bleue atteint l'aiguille rouge. Pas de minutes affichées.",
+    "verified": true
+   },
+   {
+    "id": "day_night",
+    "fr": "Jour / nuit",
+    "fact": "Icône soleil (jour) ou lune (nuit).",
+    "verified": true
+   },
+   {
+    "id": "item_bar",
+    "fr": "Barre d'objets",
+    "fact": "Objet sélectionné ; changement avec L1 + carré / rond (manette).",
+    "verified": true,
+    "position": "en bas à droite (non vérifié)"
+   },
+   {
+    "id": "minimap",
+    "fr": "Mini-carte",
+    "fact": "Zone autour du personnage, direction ; monstres et points de récolte affichés.",
+    "verified": true,
+    "position": "non vérifiée"
+   },
+   {
+    "id": "ailment",
+    "fr": "Altération d'état",
+    "fact": "Jauge de vie violette avec deux points rouges à côté du nom.",
+    "verified": true
+   },
+   {
+    "id": "health_color",
+    "fr": "Couleur de la vie",
+    "fact": "Verte (à confirmer sur vos captures).",
+    "verified": false
+   },
+   {
+    "id": "stamina_color",
+    "fr": "Couleur de l'endurance",
+    "fact": "Jaune (à confirmer sur vos captures).",
+    "verified": false
+   }
+  ],
+  "minimap_eye": {
+   "white": "repéré par le monstre",
+   "yellow": "en combat avec le monstre",
+   "red": "ciblé par le monstre",
+   "question_mark": "caché du monstre"
+  }
+ },
+ "scoutflies": {
+  "source": "https://monsterhunterworld.wiki.fextralife.com/Scoutflies",
+  "verified": true,
+  "facts_fr": [
+   "Vertes par défaut ; rouges quand elles sentent un danger ; bleues près des traces d'un dragon ancien ou d'un monstre tempéré.",
+   "Il faut examiner des traces pour qu'elles mènent au monstre ; au niveau maximum de la quête, le monstre est marqué sur la carte.",
+   "Non disponibles pendant un combat.",
+   "Avec le niveau de recherche maximal, la position, l'état et la destination du monstre sont toujours visibles."
+  ]
+ },
+ "controls": {
+  "source": [
+   "https://monsterhunterworld.wiki.fextralife.com/Controls",
+   "https://www.pcgamer.com/should-you-play-monster-hunter-world-with-a-mouse-and-keyboard"
+  ],
+  "facts_fr": [
+   "PC : dégainer = Ctrl ou clic gauche ; rengainer = Maj ou E (Fextralife).",
+   "Menu radial : touches 1-8 (PC), F1-F4 pour changer de menu.",
+   "Les touches PC sont modifiables ; la configuration clavier complète par défaut n'a pas pu être vérifiée."
+  ],
+  "decision": "Contrôle prévu par manette virtuelle (disposition documentée par les guides) ; clavier en solution de repli avec touches configurables."
+ },
+ "unverified_to_check_in_game": [
+  "Titre exact de la fenêtre du jeu.",
+  "Position exacte de la mini-carte et de la barre d'objets à 1920x1080.",
+  "Couleurs exactes des jauges (vie, endurance, tranchant).",
+  "Touches clavier par défaut de toutes les actions."
+ ]
+}

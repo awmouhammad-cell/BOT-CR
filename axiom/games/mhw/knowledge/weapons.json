@@ -1,0 +1,119 @@
+{
+ "notice": "Les 14 catégories d'armes de Monster Hunter: World / Iceborne. 'supported' = le bot sait s'en servir.",
+ "source": "https://monsterhunterworld.wiki.fextralife.com/Weapons",
+ "weapons": [
+  {
+   "id": "great_sword",
+   "name_en": "Great Sword",
+   "name_fr": "Grande épée",
+   "summary_en": "Large, powerful but slow heavy-damagers",
+   "supported": false,
+   "verified": true
+  },
+  {
+   "id": "sword_and_shield",
+   "name_en": "Sword & Shield",
+   "name_fr": "Épée et bouclier",
+   "summary_en": "Balanced, mobile & beginner friendly",
+   "supported": false,
+   "verified": true
+  },
+  {
+   "id": "dual_blades",
+   "name_en": "Dual Blades",
+   "name_fr": "Lames doubles",
+   "summary_en": "Light but extremely fast flurry of attacks.",
+   "supported": false,
+   "verified": true
+  },
+  {
+   "id": "long_sword",
+   "name_en": "Long Sword",
+   "name_fr": "Épée longue",
+   "summary_en": "Nimble and with great melee range",
+   "supported": false,
+   "verified": true
+  },
+  {
+   "id": "hammer",
+   "name_en": "Hammer",
+   "name_fr": "Marteau",
+   "summary_en": "Slow but heavy & stunning attacks",
+   "supported": false,
+   "verified": true
+  },
+  {
+   "id": "hunting_horn",
+   "name_en": "Hunting Horn",
+   "name_fr": "Corne de chasse",
+   "summary_en": "Easy and long range support weapon.",
+   "supported": false,
+   "verified": true
+  },
+  {
+   "id": "lance",
+   "name_en": "Lance",
+   "name_fr": "Lance",
+   "summary_en": "Strong Defense and Offense",
+   "supported": false,
+   "verified": true
+  },
+  {
+   "id": "gunlance",
+   "name_en": "Gunlance",
+   "name_fr": "Lancecanon",
+   "summary_en": "High offense, limited range.",
+   "supported": false,
+   "verified": true
+  },
+  {
+   "id": "switch_axe",
+   "name_en": "Switch Axe",
+   "name_fr": "Morpho-hache",
+   "summary_en": "Versatile, fast & elemental damage.",
+   "supported": false,
+   "verified": true
+  },
+  {
+   "id": "charge_blade",
+   "name_en": "Charge Blade",
+   "name_fr": "Volto-hache",
+   "summary_en": "Versatile, powerful and fast",
+   "supported": false,
+   "verified": true
+  },
+  {
+   "id": "insect_glaive",
+   "name_en": "Insect Glaive",
+   "name_fr": "Insectoglaive",
+   "summary_en": "Mobile, aerial attacks and buffs",
+   "supported": false,
+   "verified": true
+  },
+  {
+   "id": "bow",
+   "name_en": "Bow",
+   "name_fr": "Arc",
+   "summary_en": "Fast, ranged debuff attacks.",
+   "supported": false,
+   "verified": true
+  },
+  {
+   "id": "light_bowgun",
+   "name_en": "Light Bowgun",
+   "name_fr": "Fusarbalète léger",
+   "summary_en": "High mobility, rapid fire ranged weapon",
+   "supported": false,
+   "verified": true
+  },
+  {
+   "id": "heavy_bowgun",
+   "name_en": "Heavy Bowgun",
+   "name_fr": "Fusarbalète lourd",
+   "summary_en": "Slow but powerful ranged attacks.",
+   "supported": false,
+   "verified": true
+  }
+ ],
+ "name_fr_note": "Noms français : traductions officielles usuelles, à confirmer dans le jeu en français (non vérifiées)."
+}

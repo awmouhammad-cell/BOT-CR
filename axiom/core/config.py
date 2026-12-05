@@ -22,7 +22,7 @@ CONFIG_SCHEMA_VERSION = 2
 
 CAPTURE_METHODS = ("auto", "wgc", "printwindow", "screen", "test")
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING")
-GAMES = ("clash_royale", "afk_arena")
+GAMES = ("clash_royale", "afk_arena", "mhw")
 
 
 @dataclass

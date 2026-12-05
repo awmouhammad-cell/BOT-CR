@@ -22,7 +22,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--no-splash", action="store_true", help="démarrer sans l'animation d'ouverture")
     p.add_argument("--test-source", action="store_true",
                    help="utiliser la source d'images synthétique (développement, pas le jeu)")
-    p.add_argument("--game", choices=("clash_royale", "afk_arena"),
+    p.add_argument("--game", choices=("clash_royale", "afk_arena", "mhw"),
                    help="jeu à utiliser (sans fenêtre de choix)")
     p.add_argument("--debug", action="store_true", help="journaux détaillés (DEBUG) et console")
     p.add_argument("--home", help="dossier de données (mode portable)")

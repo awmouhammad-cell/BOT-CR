@@ -1,4 +1,4 @@
-"""Detects the host platform (Google Play Jeux) and the game window."""
+"""Detects the host platform (Google Play Jeux, Steam) and the game window."""
 
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ class DetectionResult:
     candidates: list[WindowScore]
     ts: float = field(default_factory=time.time)
     error: str = ""
+    host_name: str = "Google Play Jeux"
 
     @property
     def game_found(self) -> bool:
@@ -32,7 +33,7 @@ class DetectionResult:
             return "Détection indisponible : Windows requis."
         if self.error:
             return f"Erreur de détection : {self.error}"
-        host = "Google Play Jeux détecté" if self.host_running else "Google Play Jeux non détecté"
+        host = f"{self.host_name} détecté" if self.host_running else f"{self.host_name} non détecté"
         game = (f"fenêtre du jeu : {self.game_window.describe()}" if self.game_window
                 else "fenêtre du jeu introuvable")
         return f"{host} ; {game}"
@@ -51,7 +52,8 @@ class GameDetector:
             processes = self.provider.list_processes()
         except Exception as exc:
             log.exception("Échec de l'énumération des fenêtres")
-            return DetectionResult(True, False, [], [], None, [], error=str(exc))
+            return DetectionResult(True, False, [], [], None, [], error=str(exc),
+                                   host_name=self.profile.host.display_name)
 
         host_procs = self.profile.host_processes(processes)
         host_windows = [w for w in windows
@@ -68,4 +70,4 @@ class GameDetector:
             game = ranked[0].window if ranked and ranked[0].score >= self.profile.min_score else None
 
         return DetectionResult(True, bool(host_procs or host_windows), host_procs, host_windows,
-                               game, ranked)
+                               game, ranked, host_name=self.profile.host.display_name)

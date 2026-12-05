@@ -1,0 +1,531 @@
+{
+ "notice": "Liste des grands monstres (jeu de base + Iceborne). 'details' n'est rempli que pour les monstres documentés et sourcés.",
+ "source": "https://monsterhunterworld.wiki.fextralife.com/Large+Monsters",
+ "count": 71,
+ "monsters": [
+  {
+   "id": "acidic_glavenus",
+   "name_en": "Acidic Glavenus",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "alatreon",
+   "name_en": "Alatreon",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "ancient_leshen",
+   "name_en": "Ancient Leshen",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "anjanath",
+   "name_en": "Anjanath",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "azure_rathalos",
+   "name_en": "Azure Rathalos",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "banbaro",
+   "name_en": "Banbaro",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "barioth",
+   "name_en": "Barioth",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "barroth",
+   "name_en": "Barroth",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "bazelgeuse",
+   "name_en": "Bazelgeuse",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "behemoth",
+   "name_en": "Behemoth",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "beotodus",
+   "name_en": "Beotodus",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "black_diablos",
+   "name_en": "Black Diablos",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "blackveil_vaal_hazak",
+   "name_en": "Blackveil Vaal Hazak",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "brachydios",
+   "name_en": "Brachydios",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "brute_tigrex",
+   "name_en": "Brute Tigrex",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "coral_pukei_pukei",
+   "name_en": "Coral Pukei-Pukei",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "deviljho",
+   "name_en": "Deviljho",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "diablos",
+   "name_en": "Diablos",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "dodogama",
+   "name_en": "Dodogama",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "ebony_odogaron",
+   "name_en": "Ebony Odogaron",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "fatalis",
+   "name_en": "Fatalis",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "frostfang_barioth",
+   "name_en": "Frostfang Barioth",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "fulgur_anjanath",
+   "name_en": "Fulgur Anjanath",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "furious_rajang",
+   "name_en": "Furious Rajang",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "glavenus",
+   "name_en": "Glavenus",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "gold_rathian",
+   "name_en": "Gold Rathian",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "great_girros",
+   "name_en": "Great Girros",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "great_jagras",
+   "name_en": "Great Jagras",
+   "expansion": "base",
+   "details": {
+    "source": "https://monsterhunterworld.wiki.fextralife.com/Great+Jagras",
+    "verified": true,
+    "species": "Fanged Wyvern",
+    "locales": [
+     "Ancient Forest"
+    ],
+    "tempered": false,
+    "weakness_element": {
+     "fire": 3,
+     "thunder": 2,
+     "ice": 2,
+     "water": 0,
+     "dragon": null
+    },
+    "weakness_note": "Résistant à l'eau. Dragon : non indiqué par la source (une autre source parle d'une faible faiblesse : non vérifié).",
+    "weakness_ailment": {
+     "poison": 3,
+     "sleep": 3,
+     "paralysis": 3,
+     "blast": 3,
+     "stun": 3
+    },
+    "breakable_parts": [
+     "head",
+     "chest",
+     "front_claws"
+    ],
+    "breakable_note": "Les sources divergent (Game8 : tête, ventre gonflé, pattes arrière). Retenu : Fextralife.",
+    "hp_solo": {
+     "low_rank": 1408,
+     "high_rank": 3850,
+     "master_rank": 12760
+    },
+    "attacks": [
+     {
+      "name_en": "Bite Combo",
+      "description_fr": "Bond en avant avec une série de morsures.",
+      "verified": "page Fextralife, non observé"
+     },
+     {
+      "name_en": "Swallow Whole",
+      "description_fr": "Avale une petite proie : grossit, plus difficile à faire tressaillir.",
+      "verified": "page Fextralife, non observé"
+     },
+     {
+      "name_en": "Tail Swipe",
+      "description_fr": "Large balayage de queue.",
+      "verified": "page Fextralife, non observé"
+     },
+     {
+      "name_en": "Charge",
+      "description_fr": "Charge à vitesse moyenne.",
+      "verified": "page Fextralife, non observé"
+     },
+     {
+      "name_en": "Roar",
+      "description_fr": "Rugissement qui peut étourdir les chasseurs proches.",
+      "verified": "page Fextralife, non observé"
+     },
+     {
+      "name_en": "Flinch Bite",
+      "description_fr": "Morsure rapide en contre quand il est blessé ou irrité.",
+      "verified": "page Fextralife, non observé"
+     },
+     {
+      "name_en": "Puke Attack",
+      "description_fr": "Régurgite la proie devant lui.",
+      "verified": "page Fextralife, non observé"
+     },
+     {
+      "name_en": "Summon Small Jagras",
+      "description_fr": "Appelle des Jagras.",
+      "verified": "page Fextralife, non observé"
+     },
+     {
+      "name_en": "Running Jump",
+      "description_fr": "Saut pour écraser.",
+      "verified": "page Fextralife, non observé"
+     },
+     {
+      "name_en": "Stomping Bash",
+      "description_fr": "Piétinement des pattes avant avec onde de choc.",
+      "verified": "page Fextralife, non observé"
+     }
+    ],
+    "openings_fr": [
+     "Plus facile quand il a faim (plus petit).",
+     "Viser le ventre gonflé pour le faire vomir sa proie, ce qui l'affaiblit nettement."
+    ],
+    "behaviour_fr": [
+     "Paisible tant qu'il n'est pas attaqué ; hostile si on tue ses petits Jagras.",
+     "Chasse Aptonoth et Kestodon."
+    ],
+    "unverified": [
+     "Durée et portée de chaque attaque.",
+     "Signes visuels annonçant chaque attaque (à apprendre sur vidéo)."
+    ]
+   }
+  },
+  {
+   "id": "jyuratodus",
+   "name_en": "Jyuratodus",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "kirin",
+   "name_en": "Kirin",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "kulu_ya_ku",
+   "name_en": "Kulu-Ya-Ku",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "kulve_taroth",
+   "name_en": "Kulve Taroth",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "kushala_daora",
+   "name_en": "Kushala Daora",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "lavasioth",
+   "name_en": "Lavasioth",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "legiana",
+   "name_en": "Legiana",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "leshen",
+   "name_en": "Leshen",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "lunastra",
+   "name_en": "Lunastra",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "namielle",
+   "name_en": "Namielle",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "nargacuga",
+   "name_en": "Nargacuga",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "nergigante",
+   "name_en": "Nergigante",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "nightshade_paolumu",
+   "name_en": "Nightshade Paolumu",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "odogaron",
+   "name_en": "Odogaron",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "paolumu",
+   "name_en": "Paolumu",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "pink_rathian",
+   "name_en": "Pink Rathian",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "pukei_pukei",
+   "name_en": "Pukei-Pukei",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "radobaan",
+   "name_en": "Radobaan",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "raging_brachydios",
+   "name_en": "Raging Brachydios",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "rajang",
+   "name_en": "Rajang",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "rathalos",
+   "name_en": "Rathalos",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "rathian",
+   "name_en": "Rathian",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "ruiner_nergigante",
+   "name_en": "Ruiner Nergigante",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "safi_jiiva",
+   "name_en": "Safi'jiiva",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "savage_deviljho",
+   "name_en": "Savage Deviljho",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "scarred_yian_garuga",
+   "name_en": "Scarred Yian Garuga",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "seething_bazelgeuse",
+   "name_en": "Seething Bazelgeuse",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "shara_ishvalda",
+   "name_en": "Shara Ishvalda",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "shrieking_legiana",
+   "name_en": "Shrieking Legiana",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "silver_rathalos",
+   "name_en": "Silver Rathalos",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "stygian_zinogre",
+   "name_en": "Stygian Zinogre",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "teostra",
+   "name_en": "Teostra",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "tigrex",
+   "name_en": "Tigrex",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "tobi_kadachi",
+   "name_en": "Tobi-Kadachi",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "tzitzi_ya_ku",
+   "name_en": "Tzitzi-Ya-Ku",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "uragaan",
+   "name_en": "Uragaan",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "vaal_hazak",
+   "name_en": "Vaal Hazak",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "velkhana",
+   "name_en": "Velkhana",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "viper_tobi_kadachi",
+   "name_en": "Viper Tobi-Kadachi",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "xeno_jiiva",
+   "name_en": "Xeno'jiiva",
+   "expansion": "base",
+   "details": null
+  },
+  {
+   "id": "yian_garuga",
+   "name_en": "Yian Garuga",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "zinogre",
+   "name_en": "Zinogre",
+   "expansion": "iceborne",
+   "details": null
+  },
+  {
+   "id": "zorah_magdaros",
+   "name_en": "Zorah Magdaros",
+   "expansion": "base",
+   "details": null
+  }
+ ]
+}

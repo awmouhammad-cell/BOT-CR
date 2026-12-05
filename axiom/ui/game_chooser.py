@@ -13,6 +13,7 @@ from .themes import palette as P
 DESCRIPTIONS = {
     "clash_royale": "Farm de couronnes par défaites volontaires",
     "afk_arena": "Campagne automatique et récompenses gratuites du jour",
+    "mhw": "Chasse (PC, Steam) — V0.1 : observation de la vie et de l'endurance",
 }
 
 

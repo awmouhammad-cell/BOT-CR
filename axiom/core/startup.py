@@ -144,7 +144,7 @@ def default_steps() -> list[Step]:
         Step("database", "Chargement de la base de données…", open_database),
         Step("vision", "Initialisation du moteur de vision…", init_vision),
         Step("modules", "Vérification des modules…", check_modules),
-        Step("detection", "Détection de Google Play Jeux…", detect_play_games, critical=False,
+        Step("detection", "Détection du jeu…", detect_play_games, critical=False,
              timeout_s=10.0,
              solution="AXIOM continuera à chercher le jeu en arrière-plan une fois la capture démarrée."),
         Step("sysmon", "Initialisation de la surveillance système…", init_system_monitor,

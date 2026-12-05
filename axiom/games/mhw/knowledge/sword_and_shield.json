@@ -1,0 +1,155 @@
+{
+ "weapon": "sword_and_shield",
+ "source": "https://samurai-gamers.com/monsterhunterworld/sword-and-shield-move-list-combos/",
+ "source_date": "2019-08-13",
+ "inputs_note": "Entrées manette PlayStation (triangle, rond, carré, croix, L2, R2, joystick gauche). Les touches clavier PC par défaut ne sont pas vérifiées.",
+ "verified": true,
+ "moves": [
+  {
+   "name_en": "Chop",
+   "input_ps": "triangle",
+   "iceborne": false
+  },
+  {
+   "name_en": "Lateral Slash",
+   "input_ps": "circle",
+   "iceborne": false
+  },
+  {
+   "name_en": "Advancing Slash",
+   "input_ps": "triangle+circle, or left stick + triangle from sheathed",
+   "iceborne": false
+  },
+  {
+   "name_en": "Guard",
+   "input_ps": "R2 (hold)",
+   "iceborne": false
+  },
+  {
+   "name_en": "Use Items",
+   "input_ps": "L2+square or R2+square",
+   "iceborne": false,
+   "note": "La source ne précise pas si c'est possible arme dégainée en dehors de la garde."
+  },
+  {
+   "name_en": "Fire Slinger",
+   "input_ps": "L2+R2",
+   "iceborne": false
+  },
+  {
+   "name_en": "Fire Clutch Claw",
+   "input_ps": "L2+circle",
+   "iceborne": true
+  },
+  {
+   "name_en": "Slinger Burst",
+   "input_ps": "L2 after an attack",
+   "iceborne": true
+  },
+  {
+   "name_en": "Claw Uppercut",
+   "input_ps": "L2 after rolling",
+   "iceborne": true
+  },
+  {
+   "name_en": "Backstep",
+   "input_ps": "left stick back + circle, during a combo",
+   "iceborne": false
+  },
+  {
+   "name_en": "Leaping Slash",
+   "input_ps": "triangle after a backstep or slinger burst",
+   "iceborne": true
+  },
+  {
+   "name_en": "Perfect Rush",
+   "input_ps": "triangle, triangle, triangle after a leaping slash",
+   "iceborne": true
+  },
+  {
+   "name_en": "Charged Slash",
+   "input_ps": "left stick + circle, held during a combo",
+   "iceborne": false
+  },
+  {
+   "name_en": "Scaling Slash",
+   "input_ps": "automatic follow-up after a landed charged slash",
+   "iceborne": false
+  },
+  {
+   "name_en": "Jumping Slash",
+   "input_ps": "triangle after a scaling slash",
+   "iceborne": false
+  },
+  {
+   "name_en": "Falling Bash",
+   "input_ps": "circle after a scaling slash",
+   "iceborne": false
+  },
+  {
+   "name_en": "Round Slash",
+   "input_ps": "triangle+circle during a combo",
+   "iceborne": false
+  },
+  {
+   "name_en": "Spiral Slash > Thrust",
+   "input_ps": "left stick + triangle, then triangle, during a combo",
+   "iceborne": false
+  }
+ ],
+ "combos": [
+  {
+   "name_en": "Basic Combo",
+   "inputs": [
+    "triangle+circle",
+    "triangle",
+    "triangle",
+    "triangle"
+   ]
+  },
+  {
+   "name_en": "Powerful Combo",
+   "inputs": [
+    "circle",
+    "circle",
+    "circle",
+    "circle (hold)"
+   ]
+  },
+  {
+   "name_en": "Combo to Stun Foes",
+   "inputs": [
+    "left stick + circle",
+    "circle",
+    "circle",
+    "circle (hold)"
+   ]
+  },
+  {
+   "name_en": "Combo with Leaping Slash",
+   "inputs": [
+    "L2+R2",
+    "triangle",
+    "triangle",
+    "triangle",
+    "triangle"
+   ],
+   "iceborne": true,
+   "note": "Nécessite des munitions de lance-pierre."
+  },
+  {
+   "name_en": "Advancing Slash to Spiral Slash",
+   "inputs": [
+    "triangle+circle",
+    "circle",
+    "circle",
+    "left stick + triangle"
+   ]
+  }
+ ],
+ "unverified": [
+  "Durées d'animation (frames) : inconnues, à mesurer sur vidéo.",
+  "Portée des attaques : inconnue, à mesurer.",
+  "Fenêtre de garde parfaite : non documentée dans la source."
+ ]
+}
