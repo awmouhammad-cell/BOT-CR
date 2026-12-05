@@ -3,15 +3,19 @@
 <h1 align="center">AXIOM</h1>
 <p align="center"><b>Observe. Think. Adapt.</b></p>
 
-AXIOM est un logiciel Windows local qui observe la fenêtre d'un jeu sur **Google Play Jeux pour
-PC**, reconnaît ses écrans et ses boutons, et peut exécuter des routines simples sur autorisation.
-Au lancement, on choisit le jeu : **Clash Royale** ou **AFK Arena**.
+AXIOM est un logiciel Windows local qui observe la fenêtre d'un jeu (**Google Play Jeux pour
+PC** ou **Steam**), reconnaît ses écrans et ses boutons, et peut exécuter des routines simples sur
+autorisation. Au lancement, on choisit le jeu : **Clash Royale**, **AFK Arena** ou
+**Monster Hunter: World**.
 
-> **État actuel : V0.8 (version de test).**
+> **État actuel : V0.9 (version de test).**
 > - Clash Royale : farm de couronnes par défaites volontaires (Combat → aucune carte jouée →
 >   Rejouer, retour au salon toutes les N parties). Désactivé tant que vous ne l'autorisez pas.
 > - AFK Arena : campagne automatique contre l'ordinateur (mode AUTO du jeu) et récompenses
 >   gratuites du jour (coffre AFK, récompense rapide gratuite, e-mails, cœurs d'amitié).
+> - Monster Hunter: World : début de l'IA de chasse, **observation seulement** (lecture de la vie
+>   et de l'endurance, base de connaissances sourcée). Voir
+>   [docs/mhw/ARCHITECTURE.md](docs/mhw/ARCHITECTURE.md).
 >
 > Voir [CHANGELOG.md](CHANGELOG.md) et [docs/ROADMAP.md](docs/ROADMAP.md).
 

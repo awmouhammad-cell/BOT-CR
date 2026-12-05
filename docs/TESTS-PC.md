@@ -141,3 +141,16 @@ produire `installer\Output\AXIOM-Setup-0.1.0.exe`. Ce build n'est pas une versio
 4. Récompenses gratuites → **Tester**, puis **Récupérer maintenant** : coffre AFK (vérifier que le
    tap tombe bien sur le tas de coffres), récompense rapide gratuite, e-mails, amis. Une 2e
    exécution doit refuser la récompense rapide payante et toucher « Fermer ».
+
+## V0.9 — Monster Hunter: World (observation)
+1. Lancer le jeu en **fenêtré sans bordure**, 1920×1080. Choisir Monster Hunter: World dans AXIOM.
+2. La barre du haut doit afficher « Steam (Monster Hunter: World) : détecté ». Sinon : Paramètres →
+   Diagnostic, copier le rapport (il donne le titre exact de la fenêtre).
+3. Page **Chasse** → **Démarrer** : l'image du jeu doit s'afficher, avec deux cadres « Vie » et
+   « Endurance » posés sur les jauges en haut à gauche.
+4. Courir (l'endurance baisse) puis s'arrêter : la tuile Endurance doit descendre puis remonter
+   vers 100 %. Prendre un coup : la tuile Vie doit baisser.
+5. Si un cadre est posé ailleurs ou absent : prendre une capture (Vision → capture) et me l'envoyer ;
+   les couleurs seront calibrées dessus.
+6. Ctrl+Maj+X : la capture s'arrête (aucune touche n'est envoyée au jeu dans cette version).
+

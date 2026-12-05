@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.9.0] — Monster Hunter: World, V0.1 observation (version de test)
+
+### Ajouté
+- Nouveau jeu au lancement : Monster Hunter: World (PC, Steam). Détection de
+  `MonsterHunterWorld.exe` et de la fenêtre « Monster Hunter ».
+- Page « Chasse » (mode observation) : aperçu en direct, lecture de la vie et de l'endurance avec
+  score de confiance et encadrés sur l'image, tableau honnête de ce qui est lu et de ce qui ne
+  l'est pas encore (et de ce qu'il faut pour le construire).
+- Base de connaissances sourcée : 14 armes, 71 grands monstres (35 d'Iceborne), fiche du Grand
+  Jagras, coups de l'épée et bouclier, HUD, émouchets ; les points non vérifiés sont listés.
+- Documentation : docs/mhw/ARCHITECTURE.md (architecture complète et plan V0.1 → V0.6),
+  docs/mhw/RECHERCHE.md (sources, points à vérifier, captures demandées).
+
+### Limites
+- Observation uniquement : aucune touche n'est envoyée au jeu dans cette version.
+- Non testé dans le jeu ; couleurs des jauges supposées.
+
 ## [0.8.0] — Règles du bot AFK Arena, mises à jour réparées (version de test)
 
 ### Modifié
