@@ -14,12 +14,22 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass
 
+from functools import lru_cache
+from pathlib import Path
+
 from ...actions.input import ActionError, UserInterrupt
-from ...actions.targets import find
-from .shop import FreeOfferRunner, RunReport, templates
+from ...actions.runner import RunReport, Runner, load_templates
+from ...actions.targets import Target, find
+
+VISION_DIR = Path(__file__).with_name("vision")
 
 GAME_TIMEOUT_S = 8 * 60       # matchmaking + 3 min + overtime + end screen, with margin
 STUCK_TAP_S = 45              # unknown screen for this long outside a battle: tap to continue
+
+
+@lru_cache(maxsize=1)
+def templates() -> dict[str, Target]:
+    return load_templates(VISION_DIR)
 
 
 @dataclass
@@ -45,7 +55,7 @@ def read_screen(frame) -> FarmScreen:
     return s
 
 
-class CrownFarmRunner(FreeOfferRunner):
+class CrownFarmRunner(Runner):
     def __init__(self, *a, games: int = 5, lobby_every: int = 5, classifier=None, **k):
         super().__init__(*a, **k)
         self.games = max(1, int(games))
@@ -122,19 +132,12 @@ class CrownFarmRunner(FreeOfferRunner):
             self._say(rep, f"Échec : {exc} ({self.done} partie(s) terminée(s))")
             return rep
         finally:
+            rep.count = self.done
             rep.duration_s = time.monotonic() - self._t0
             try:
                 self.input.release()
             except Exception:  # noqa: BLE001
                 pass
-
-    def _wait_s(self, seconds: float) -> None:
-        end = time.monotonic() + seconds * (self.settle_s / 1.0)
-        while time.monotonic() < end:
-            if self.cancel.is_set():
-                raise UserInterrupt("Arrêt demandé.")
-            self.input.check()
-            time.sleep(0.05)
 
     def _reward_screen(self, frame) -> bool:
         if self.classifier is None:

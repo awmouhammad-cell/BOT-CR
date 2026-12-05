@@ -22,15 +22,15 @@ from .logo import app_icon, render_pixmap
 from .pages.data import MemoryPage, StatsPage
 from .pages.home import STATE_COLORS, HomePage
 from .pages.journal import JournalPage
-from .pages.game import DeckPage, StrategyPage, TasksPage
+from .pages.automation import AutomationPage
 from .pages.settings import SettingsPage
 from .pages.vision import VisionPage
 from .themes import palette as P
 
 log = logging.getLogger("axiom.ui.main")
 
-NAV = [("home", "Accueil"), ("vision", "Vision"), ("deck", "Deck"), ("strategy", "Stratégie"),
-       ("tasks", "Tâches quotidiennes"), ("stats", "Statistiques"), ("memory", "Mémoire"),
+NAV = [("home", "Accueil"), ("vision", "Vision"), ("automation", "Automatisation"),
+       ("stats", "Statistiques"), ("memory", "Mémoire"),
        ("journal", "Journal"), ("settings", "Paramètres")]
 
 
@@ -97,7 +97,7 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(root)
 
         self.pages = {}
-        for cls in (HomePage, VisionPage, DeckPage, StrategyPage, TasksPage, StatsPage,
+        for cls in (HomePage, VisionPage, AutomationPage, StatsPage,
                     MemoryPage, JournalPage, SettingsPage):
             page = cls(ctx)
             self.pages[page.key] = page
@@ -307,7 +307,7 @@ class MainWindow(QMainWindow):
     # -- lifecycle -------------------------------------------------------------------
     def emergency_stop(self) -> None:
         log.warning("ARRÊT D'URGENCE demandé (Ctrl+Maj+X) : actions et capture arrêtées.")
-        tasks = self.pages.get("tasks")
+        tasks = self.pages.get("automation")
         if tasks is not None and hasattr(tasks, "stop_real"):
             tasks.stop_real()
         if self.ctx.capture:

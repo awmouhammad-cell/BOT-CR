@@ -22,6 +22,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--no-splash", action="store_true", help="démarrer sans l'animation d'ouverture")
     p.add_argument("--test-source", action="store_true",
                    help="utiliser la source d'images synthétique (développement, pas le jeu)")
+    p.add_argument("--game", choices=("clash_royale", "afk_arena"),
+                   help="jeu à utiliser (sans fenêtre de choix)")
     p.add_argument("--debug", action="store_true", help="journaux détaillés (DEBUG) et console")
     p.add_argument("--home", help="dossier de données (mode portable)")
     p.add_argument("--diagnose", action="store_true",
@@ -42,7 +44,7 @@ def build_context(args: argparse.Namespace) -> AppContext:
     if args.debug:
         store.config.logging.level = "DEBUG"
     ctx = AppContext(paths=paths, config_store=store, bus=EventBus(), log_buffer=buffer,
-                     options={"test_source": args.test_source})
+                     options={"test_source": args.test_source, "game": args.game})
     log.info("AXIOM %s — démarrage (Python %s, %s)", __version__, sys.version.split()[0], sys.platform)
     log.info("Données : %s%s", paths.data_dir, " (mode portable)" if paths.portable else "")
     return ctx
@@ -230,6 +232,11 @@ def main(argv: list[str] | None = None) -> int:
                                 "Utilisez la fenêtre existante (barre des tâches).")
         return 1
 
+    from .ui.game_chooser import choose_game
+    if not choose_game(ctx):
+        log.info("Aucun jeu choisi : fermeture.")
+        lock.unlock()
+        return 0
     use_splash = ctx.config.interface.splash_enabled and not args.no_splash
     controller = StartupController(app, ctx, use_splash)
     controller.start()
@@ -242,7 +249,29 @@ def main(argv: list[str] | None = None) -> int:
         log.exception("Erreur fatale de la boucle principale")
     shutdown(ctx, status)
     lock.unlock()
+    if ctx.options.get("restart"):
+        restart_app(args)
     return code
+
+
+def restart_app(args: argparse.Namespace) -> None:
+    """Start a new AXIOM process (used to change game); the game chooser opens again."""
+    import subprocess
+    if getattr(sys, "frozen", False):
+        cmd = [sys.executable]
+    else:
+        from pathlib import Path
+        cmd = [sys.executable, str(Path(__file__).resolve().parent.parent / "main.py")]
+    if args.home:
+        cmd += ["--home", args.home]
+    if args.test_source:
+        cmd.append("--test-source")
+    if args.debug:
+        cmd.append("--debug")
+    try:
+        subprocess.Popen(cmd, close_fds=True)
+    except OSError as exc:
+        log.error("Redémarrage impossible : %s", exc)
 
 
 if __name__ == "__main__":

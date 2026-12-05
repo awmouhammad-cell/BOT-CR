@@ -1,8 +1,12 @@
 """Crown farm routine driven against a fake game: menu -> battle -> end screen -> ..."""
-from axiom.games.clash_royale.farm import CrownFarmRunner, read_screen
-from axiom.games.clash_royale.shop import templates
+from axiom.games.clash_royale.farm import CrownFarmRunner, read_screen, templates
 
-from test_actions import Win, _bg, _paste
+from test_actions import Win, _bg
+
+
+def _paste(f, key, x, y):
+    t = templates()[key].image
+    f[y:y + t.shape[0], x:x + t.shape[1]] = t
 
 
 def frame(state):
@@ -80,4 +84,10 @@ def test_farm_stop():
     r = CrownFarmRunner(g.frames, g, games=3, settle_s=0.001)
     r.cancel.set()
     rep = r.run()
-    assert rep.outcome == "arrêté"
+    assert rep.outcome == "arrêté" and rep.clicks == []
+
+
+def test_farm_report_counts_games():
+    g = FarmGame()
+    rep = CrownFarmRunner(g.frames, g, games=2, lobby_every=5, settle_s=0.001).run()
+    assert rep.count == 2

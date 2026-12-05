@@ -1,39 +1,48 @@
-"""Exercises the V0.2 pages end to end (offscreen)."""
-from PySide6.QtWidgets import QMessageBox
+"""Game choice and the Automatisation page (offscreen)."""
+from axiom.app import build_context, parse_args
+from axiom.ui.game_chooser import GameChooser, choose_game
 
 from tests.test_ui import ctx, run_startup  # noqa: F401  (fixture reuse)
 
 
-def test_game_pages(qtbot, qapp, ctx, monkeypatch):  # noqa: F811
+def test_clash_royale_pages(qtbot, qapp, ctx):  # noqa: F811
+    ctx.config.game = "clash_royale"
     ctrl, _ = run_startup(qtbot, qapp, ctx, splash=False)
     w = ctrl.window
-    # Deck: change a card, save, analysis updates
-    w.navigate("deck", animate=False)
-    deck = w.pages["deck"]
-    i = deck.combos[0].findData("giant")
-    deck.combos[0].setCurrentIndex(i)
-    deck.save_deck()
-    assert ctx.config.strategy.deck[0] == "giant"
-    assert deck.t_avg.findChildren(type(deck.status))  # tiles exist
-    # Strategy: commented match runs in a thread and fills the table
-    w.navigate("strategy", animate=False)
-    st = w.pages["strategy"]
-    st.start_evaluation(commented=True)
-    qtbot.waitUntil(lambda: not st._busy, timeout=20000)
-    assert st.table.rowCount() > 0
-    assert ctx.db.sim_summary()["matches"] == 1
-    # Tasks: simulated run with an automatic "yes" to the confirmation dialog
-    monkeypatch.setattr(QMessageBox, "question", lambda *a, **k: QMessageBox.StandardButton.Yes)
-    ctx.config.tasks.gold_budget = 100000
-    w.navigate("tasks", animate=False)
-    tp = w.pages["tasks"]
-    tp.run_simulation()
-    assert tp.sim_table.rowCount() == 6
-    assert "dépensées : 0" in tp.sim_info.text()
-    # Stats shows simulation data
+    assert ctx.profile.id == "clash_royale"
+    assert set(w.pages) == {"home", "vision", "automation", "stats", "memory", "journal", "settings"}
+    w.navigate("automation", animate=False)
+    a = w.pages["automation"]
+    assert a.b_run is not None and not a.b_run.isEnabled()   # real actions not allowed yet
+    a.run_real(dry=True)                                      # test source: refused, no runner
+    assert a._runner is None and "Aucune image" in a.act_status.text()
+    ctx.db.add_task_event("crown_farm", "real", "terminé", "parties=4 | Partie 4/4 terminée.")
     w.navigate("stats", animate=False)
     w.pages["stats"].on_shown()
-    assert w.pages["stats"].runs_table.rowCount() == 1
-    w.navigate("vision", animate=False)
+    assert w.pages["stats"].auto_tiles["farm_games"].findChildren(object)
     w.navigate("memory", animate=False)
     w.close()
+
+
+def test_afk_arena_has_no_automation(qtbot, qapp, tmp_path):
+    c = build_context(parse_args(["--home", str(tmp_path), "--test-source", "--game", "afk_arena"]))
+    try:
+        assert choose_game(c)               # --game skips the chooser
+        ctrl, _ = run_startup(qtbot, qapp, c, splash=False)
+        assert c.profile.id == "afk_arena"
+        a = ctrl.window.pages["automation"]
+        assert a.b_run is None
+        ctrl.window.close()
+    finally:
+        if c.capture:
+            c.capture.stop()
+        if c.db:
+            c.db.close()
+
+
+def test_game_chooser(qtbot, qapp):
+    d = GameChooser("afk_arena")
+    qtbot.addWidget(d)
+    assert set(d.buttons) == {"clash_royale", "afk_arena"}
+    d.buttons["clash_royale"].click()
+    assert d.choice == "clash_royale"

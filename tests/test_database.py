@@ -65,12 +65,7 @@ def test_upgrade_from_v1_keeps_data_and_backs_up(tmp_path, monkeypatch):
     assert db.migrate() == list(range(2, LATEST_VERSION + 1))
     assert (tmp_path / "a.v1.bak").exists()
     assert db.stats()["dataset_captures"] == 1
-    db.add_sim_run({"style": "balanced", "opponent": "random", "deck": [], "opponent_deck": [],
-                    "matches": 1, "wins": 1, "losses": 0, "draws": 0, "avg_duration_s": 100,
-                    "avg_decision_ms": 0.1, "max_decision_ms": 0.2},
-                   [{"seed": 0, "winner": 0, "crowns": (1, 0), "duration_s": 100, "plays": ["knight"]}])
-    assert db.sim_summary()["win_rate"] == 1.0
-    assert db.sim_card_stats()[0]["card"] == "knight"
-    assert db.clear_table("sim_runs") == 1
-    assert db.query("SELECT COUNT(*) AS n FROM sim_matches")[0]["n"] == 0
+    db.add_task_event("crown_farm", "real", "terminé", "parties=3")
+    assert db.task_events()[0]["task_id"] == "crown_farm"
+    assert db.clear_table("task_events") == 1
     db.close()

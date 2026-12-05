@@ -1,15 +1,15 @@
 """Game profile abstraction.
 
-A profile tells AXIOM how to find a game's window and (from V0.2) which
-recognisers, knowledge base and strategy rules apply. Adding a game means
-adding a sub-package with a profile; nothing else in AXIOM changes.
+A profile tells AXIOM how to find a game's window, which screen model it
+ships and which automations exist for it. Adding a game means adding a
+sub-package with a profile and registering it.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from ..capture.windows import ProcessInfo, WindowInfo
 
@@ -50,8 +50,8 @@ class GameProfile:
     # Expected orientation helps rank candidates; None = unknown.
     portrait: bool | None = None
     min_score: int = 60
-    planned_features: dict[str, str] = field(default_factory=dict)
     builtin_screen_model: "Path | None" = None
+    automations: tuple[str, ...] = ()
 
     def score_window(self, w: WindowInfo) -> WindowScore:
         score = 0

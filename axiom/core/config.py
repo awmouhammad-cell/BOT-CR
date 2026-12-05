@@ -22,11 +22,7 @@ CONFIG_SCHEMA_VERSION = 1
 
 CAPTURE_METHODS = ("auto", "wgc", "printwindow", "screen", "test")
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING")
-STRATEGY_STYLES = ("balanced", "defensive", "aggressive", "counter", "economy", "adaptive")
-SIM_OPPONENTS = ("random", "rusher", "axiom")
-DEFAULT_DECK = ("hog_rider", "musketeer", "valkyrie", "fireball", "the_log", "ice_spirit",
-                "cannon", "skeletons")
-TASK_CATEGORIES = ("daily_gift", "rewards", "chests", "missions", "events", "pass", "upgrades")
+GAMES = ("clash_royale", "afk_arena")
 
 
 @dataclass
@@ -61,37 +57,13 @@ class LoggingConfig:
 
 
 @dataclass
-class SimulationConfig:
-    speed: float = 1.0
-    max_matches: int = 20
-    opponent: str = "rusher"
-
-
-@dataclass
-class TasksConfig:
-    enabled_categories: dict[str, bool] = field(
-        default_factory=lambda: {c: True for c in TASK_CATEGORIES})
-    gold_budget: int = 0
-    # Safety rules: these two are enforced in code and cannot be relaxed from the file.
-    require_confirmation: bool = True
-    allow_gems: bool = False
-
-
-@dataclass
-class StrategyConfig:
-    style: str = "balanced"
-    # Deck used by the simulator and the Deck page. Chosen by the user; it is
-    # not read from the game (card recognition is not implemented).
-    deck: list = field(default_factory=lambda: list(DEFAULT_DECK))
-
-
-@dataclass
 class InterfaceConfig:
     language: str = "fr"
     theme: str = "axiom-dark"
     splash_enabled: bool = True
     show_annotations: bool = True
     last_page: str = "home"
+    remember_game: bool = False   # skip the game chooser at launch
 
 
 @dataclass
@@ -99,6 +71,8 @@ class ActionsConfig:
     # Real-game actions are opt-in. Enabling them is done in the UI after a warning.
     real_enabled: bool = False
     scroll_method: str = "drag"   # drag (swipe) | wheel
+    farm_games: int = 5
+    farm_lobby_every: int = 5
 
 
 @dataclass
@@ -109,13 +83,11 @@ class UpdatesConfig:
 @dataclass
 class AppConfig:
     schema_version: int = CONFIG_SCHEMA_VERSION
+    game: str = ""                # chosen at launch; "" = ask
     capture: CaptureConfig = field(default_factory=CaptureConfig)
     analysis: AnalysisConfig = field(default_factory=AnalysisConfig)
     models: ModelsConfig = field(default_factory=ModelsConfig)
     logging: LoggingConfig = field(default_factory=LoggingConfig)
-    simulation: SimulationConfig = field(default_factory=SimulationConfig)
-    tasks: TasksConfig = field(default_factory=TasksConfig)
-    strategy: StrategyConfig = field(default_factory=StrategyConfig)
     interface: InterfaceConfig = field(default_factory=InterfaceConfig)
     updates: UpdatesConfig = field(default_factory=UpdatesConfig)
     actions: ActionsConfig = field(default_factory=ActionsConfig)
@@ -141,25 +113,8 @@ class AppConfig:
         if self.logging.level not in LOG_LEVELS:
             self.logging.level = "INFO"
 
-        s = self.simulation
-        s.speed = float(_clamp(s.speed, 0.1, 100.0))
-        s.max_matches = int(_clamp(s.max_matches, 1, 500))
-        if s.opponent not in SIM_OPPONENTS:
-            s.opponent = "rusher"
-
-        t = self.tasks
-        cats = {k: bool(v) for k, v in (t.enabled_categories or {}).items() if k in TASK_CATEGORIES}
-        t.enabled_categories = {c: cats.get(c, True) for c in TASK_CATEGORIES}
-        t.gold_budget = int(_clamp(t.gold_budget, 0, 10_000_000))
-        t.require_confirmation = True
-        t.allow_gems = False
-
-        if self.strategy.style not in STRATEGY_STYLES:
-            self.strategy.style = "balanced"
-        d = self.strategy.deck
-        if (not isinstance(d, list) or len(d) != 8 or len(set(map(str, d))) != 8
-                or not all(isinstance(x, str) for x in d)):
-            self.strategy.deck = list(DEFAULT_DECK)
+        if self.game not in GAMES:
+            self.game = ""
 
         i = self.interface
         if i.language not in ("fr",):
@@ -168,6 +123,8 @@ class AppConfig:
             i.theme = "axiom-dark"
         if self.actions.scroll_method not in ("drag", "wheel"):
             self.actions.scroll_method = "drag"
+        self.actions.farm_games = int(_clamp(self.actions.farm_games, 1, 50))
+        self.actions.farm_lobby_every = int(_clamp(self.actions.farm_lobby_every, 1, 50))
         self.schema_version = CONFIG_SCHEMA_VERSION
         return self
 

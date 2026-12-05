@@ -231,54 +231,7 @@ class Database:
             "VALUES (?,?,?,?,?,?,?)", (time.time(), game_id, file_path, width, height, backend, kind))
         return int(cur.lastrowid)
 
-    # -- simulation -----------------------------------------------------------
-    def add_sim_run(self, summary: dict, matches: list[dict]) -> int:
-        cur = self.execute(
-            "INSERT INTO sim_runs(ts, app_version, style, opponent, deck, opponent_deck, matches, "
-            "wins, losses, draws, avg_duration_s, avg_decision_ms, max_decision_ms) "
-            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            (time.time(), summary.get("app_version"), summary["style"], summary["opponent"],
-             json.dumps(summary["deck"]), json.dumps(summary["opponent_deck"]), summary["matches"],
-             summary["wins"], summary["losses"], summary["draws"], summary["avg_duration_s"],
-             summary["avg_decision_ms"], summary["max_decision_ms"]))
-        run_id = int(cur.lastrowid)
-        with self._lock:
-            self._conn.executemany(
-                "INSERT INTO sim_matches(run_id, seed, winner, crowns_me, crowns_opp, duration_s, plays) "
-                "VALUES (?,?,?,?,?,?,?)",
-                [(run_id, m["seed"], m["winner"], m["crowns"][0], m["crowns"][1], m["duration_s"],
-                  json.dumps(m["plays"])) for m in matches])
-            self._conn.commit()
-        return run_id
-
-    def sim_summary(self) -> dict[str, Any]:
-        row = self.query("SELECT COUNT(*) AS runs, COALESCE(SUM(matches),0) AS matches, "
-                         "COALESCE(SUM(wins),0) AS wins, COALESCE(SUM(losses),0) AS losses, "
-                         "COALESCE(SUM(draws),0) AS draws, AVG(avg_duration_s) AS avg_duration_s, "
-                         "AVG(avg_decision_ms) AS avg_decision_ms, MAX(max_decision_ms) AS max_decision_ms "
-                         "FROM sim_runs")[0]
-        row["win_rate"] = (row["wins"] / row["matches"]) if row["matches"] else None
-        return row
-
-    def sim_runs(self, limit: int = 50) -> list[dict[str, Any]]:
-        return self.query("SELECT * FROM sim_runs ORDER BY id DESC LIMIT ?", (limit,))
-
-    def sim_card_stats(self) -> list[dict[str, Any]]:
-        """Per card played by AXIOM in simulation: matches where played and win rate."""
-        agg: dict[str, list[int]] = {}
-        for r in self.query("SELECT winner, plays FROM sim_matches"):
-            try:
-                mine = set(json.loads(r["plays"] or "[]"))
-            except ValueError:
-                continue
-            for c in mine:
-                a = agg.setdefault(c, [0, 0])
-                a[0] += 1
-                a[1] += 1 if r["winner"] == 0 else 0
-        return sorted(({"card": c, "matches": m, "wins": w, "win_rate": w / m} for c, (m, w) in agg.items()),
-                      key=lambda d: -d["matches"])
-
-    # -- tasks ----------------------------------------------------------------
+    # -- automation history -------------------------------------------------
     def add_task_event(self, task_id: str, environment: str, state: str, detail: str = "") -> None:
         self.execute("INSERT INTO task_events(ts, task_id, environment, state, detail) VALUES (?,?,?,?,?)",
                      (time.time(), task_id, environment, state, detail[:2000]))

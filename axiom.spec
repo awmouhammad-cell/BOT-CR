@@ -8,7 +8,6 @@ a = Analysis(
     [str(ROOT / "main.py")],
     pathex=[str(ROOT)],
     datas=[(str(ROOT / "assets"), "assets"),
-           (str(ROOT / "axiom" / "games" / "clash_royale" / "cards.json"), "axiom/games/clash_royale"),
            (str(ROOT / "axiom" / "games" / "clash_royale" / "vision"), "axiom/games/clash_royale/vision")],
     hiddenimports=["windows_capture", "pynvml"],
     excludes=["tkinter", "matplotlib", "PySide6.QtWebEngineCore", "PySide6.QtWebEngineWidgets",

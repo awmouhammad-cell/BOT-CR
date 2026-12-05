@@ -185,10 +185,16 @@ def load_default(models_dir: Path, builtin: Path | None) -> "ScreenClassifier | 
     return None
 
 
-def train_from_database(db, models_dir: Path, base: "ScreenClassifier | None" = None
-                        ) -> tuple[ScreenClassifier, str]:
+def game_models_dir(models_dir: Path, game_id: str) -> Path:
+    """Each game has its own trained model (Clash Royale keeps the original location)."""
+    return models_dir if game_id == "clash_royale" else models_dir / game_id
+
+
+def train_from_database(db, models_dir: Path, base: "ScreenClassifier | None" = None,
+                        game_id: str = "clash_royale") -> tuple[ScreenClassifier, str]:
     rows = db.query("SELECT id, file_path, label FROM dataset_captures WHERE label IS NOT NULL "
-                    "AND label != '' AND kind = 'dataset'")
+                    "AND label != '' AND kind = 'dataset' AND (game_id = ? OR (game_id IS NULL AND ? = "
+                    "'clash_royale'))", (game_id, game_id))
     X, y, missing = [], [], 0
     for r in rows:
         if r["label"] not in LABELS:

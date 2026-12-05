@@ -57,39 +57,18 @@ class StatsPage(Page):
         live.body.addLayout(row)
         self.body.addWidget(live)
 
-        self.body.addWidget(label("Simulation (arène simplifiée d'AXIOM — pas le jeu réel)", "SectionTitle"))
-        sgrid = QGridLayout()
-        sgrid.setSpacing(12)
-        self.sim_tiles = {
-            "matches": StatTile("Parties simulées"),
-            "win_rate": StatTile("Taux de victoire simulé"),
-            "score": StatTile("V / D / N"),
-            "avg_duration_s": StatTile("Durée moyenne simulée"),
-            "avg_decision_ms": StatTile("Temps moyen de décision"),
+        self.body.addWidget(label("Automatisation", "SectionTitle"))
+        agrid = QGridLayout()
+        agrid.setSpacing(12)
+        self.auto_tiles = {
+            "real": StatTile("Exécutions dans le jeu réel"),
+            "farm_games": StatTile("Parties de farm terminées"),
+            "tests": StatTile("Tests (sans clic)"),
             "model": StatTile("Précision du modèle d'écrans"),
         }
-        for i, t in enumerate(self.sim_tiles.values()):
-            sgrid.addWidget(t, i // 3, i % 3)
-        self.body.addLayout(sgrid)
-        from .game import make_table
-        cards = Card("Performance par carte (simulation)",
-                     "Taux de victoire des parties simulées où AXIOM a joué la carte au moins une fois.")
-        self.card_table = make_table(["Carte", "Parties", "Victoires", "Taux"])
-        cards.add(self.card_table)
-        runs = Card("Évaluations récentes")
-        self.runs_table = make_table(["Date", "Style", "Adversaire", "Parties", "V / D / N", "Taux",
-                                      "Décision moy."])
-        runs.add(self.runs_table)
-        row2 = QHBoxLayout()
-        row2.addWidget(cards, 1)
-        row2.addWidget(runs, 2)
-        self.body.addLayout(row2)
-
-        pending = Card("Statistiques non disponibles")
-        for text in ("Parties réelles analysées et leur durée : nécessite la reconnaissance des combats.",
-                     "Performances par deck dans le jeu réel : nécessite la lecture des parties réelles."):
-            pending.add(label(f"•  {text}", "Muted", wrap=True))
-        self.body.addWidget(pending)
+        for i, t in enumerate(self.auto_tiles.values()):
+            agrid.addWidget(t, 0, i)
+        self.body.addLayout(agrid)
         self.body.addStretch(1)
         self._next_db = 0.0
 
@@ -121,33 +100,23 @@ class StatsPage(Page):
         self._refresh_sim(db)
 
     def _refresh_sim(self, db) -> None:
-        from ...games.clash_royale.knowledge import default_knowledge
-        from .game import STYLE_LABELS, fill_table
-        from ...simulation.evaluate import OPPONENT_LABELS
-        kb = default_knowledge()
-        s = db.sim_summary()
-        t = self.sim_tiles
-        t["matches"].set(str(s["matches"]), f"{s['runs']} évaluation(s)")
-        wr = s["win_rate"]
-        t["win_rate"].set(f"{wr:.0%}" if wr is not None else "—", "simulation uniquement")
-        t["score"].set(f"{s['wins']} / {s['losses']} / {s['draws']}")
-        t["avg_duration_s"].set(f"{s['avg_duration_s']:.0f} s" if s["avg_duration_s"] else "—")
-        t["avg_decision_ms"].set(f"{s['avg_decision_ms']:.2f} ms" if s["avg_decision_ms"] is not None else "—",
-                                 f"max {s['max_decision_ms']:.1f} ms" if s["max_decision_ms"] is not None else "")
+        import re
+        t = self.auto_tiles
+        events = db.task_events(10_000)
+        real = [e for e in events if e["environment"] == "real"]
+        t["real"].set(str(len(real)), f"{sum(e['state'] == 'terminé' for e in real)} terminée(s) normalement")
+        games = 0
+        for e in real:
+            if e["task_id"] == "crown_farm":
+                m = re.match(r"parties=(\d+)", e["detail"] or "")
+                games += int(m.group(1)) if m else 0
+        t["farm_games"].set(str(games), "comptées sur l'écran de fin")
+        t["tests"].set(str(len(events) - len(real)))
         clf = self.ctx.classifier
         if clf is not None and clf.ready:
             t["model"].set(f"{clf.loo_accuracy:.0%}", f"validation croisée, {len(clf.y)} captures")
         else:
-            t["model"].set("—", "aucun modèle entraîné")
-        fill_table(self.card_table, [
-            [kb.get(r["card"]).label if r["card"] in kb else r["card"], r["matches"], r["wins"],
-             f"{r['win_rate']:.0%}"] for r in db.sim_card_stats()])
-        fill_table(self.runs_table, [
-            [_ts(r["ts"]), STYLE_LABELS.get(r["style"], (r["style"],))[0],
-             OPPONENT_LABELS.get(r["opponent"], r["opponent"]), r["matches"],
-             f"{r['wins']} / {r['losses']} / {r['draws']}", f"{r['wins'] / r['matches']:.0%}",
-             f"{r['avg_decision_ms']:.2f} ms" if r["avg_decision_ms"] is not None else "—"]
-            for r in db.sim_runs(20)])
+            t["model"].set("—", "aucun modèle pour ce jeu")
 
     def record_sample(self) -> None:
         """Called every second by the main window (even when hidden) to feed the charts."""
@@ -171,15 +140,14 @@ class MemoryPage(Page):
         "capture_sessions": "Sessions de capture",
         "error_events": "Avertissements et erreurs",
         "dataset_captures": "Captures enregistrées (et fichiers images)",
-        "sim_runs": "Résultats de simulation",
-        "task_events": "Historique des tâches (simulation)",
+        "task_events": "Historique des automatisations",
     }
 
     def __init__(self, ctx, parent=None):
         super().__init__(ctx, parent)
         self.body.addWidget(Banner(
-            "Mémoire : historique, captures, résultats. Règles : moteur stratégique et analyse de deck "
-            "(écrits à la main, ils n'apprennent pas). Apprentissage réel : uniquement le modèle "
+            "Mémoire : historique, captures, résultats. Règles : routines d'automatisation "
+            "(écrites à la main, elles n'apprennent pas). Apprentissage réel : uniquement le modèle "
             "d'écrans, entraîné sur VOS captures étiquetées (page Vision), avec sa précision mesurée. "
             "Aucun modèle pré-entraîné n'est fourni.", "info",
             "Mémoire ≠ apprentissage"))
@@ -228,11 +196,6 @@ class MemoryPage(Page):
             c.add(t)
             self.tables[key] = t
             self.body.addWidget(c)
-
-        other = Card("Historique des parties réelles et decks adverses rencontrés",
-                     "Non disponible : nécessite la reconnaissance des combats à l'écran (cartes, "
-                     "unités, élixir), qui n'est pas implémentée.")
-        self.body.addWidget(other)
 
         delete = Card("Suppression sélective", "Supprime définitivement une catégorie de données. "
                       "Une confirmation est demandée.")

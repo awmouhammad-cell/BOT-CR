@@ -78,12 +78,13 @@ class HomePage(Page):
         ctl.body.addLayout(row)
         self.state_label = label("Capture arrêtée", wrap=True)
         ctl.add(self.state_label)
-        ctl.add(label("AXIOM observe uniquement : aucune action n'est envoyée au jeu.", "Dim", wrap=True))
+        ctl.add(label("La capture observe seulement. Les clics dans le jeu se lancent depuis la page "
+                      "Automatisation, après autorisation.", "Dim", wrap=True))
         right.addWidget(ctl)
 
         st = Card("État")
         self.kv = KeyValueGrid([
-            ("software", "Logiciel"), ("host", "Google Play Jeux"), ("game", "Clash Royale"),
+            ("software", "Logiciel"), ("host", "Google Play Jeux"), ("game", ctx.profile.display_name if ctx.profile else "Jeu"),
             ("method", "Méthode de capture"), ("resolution", "Résolution réelle"),
             ("foreground", "Jeu au premier plan"), ("background", "Images en arrière-plan"),
             ("gamestate", "État du jeu"),
@@ -112,7 +113,6 @@ class HomePage(Page):
 
         last = Card("Dernières informations")
         self.kv_last = KeyValueGrid([("obs", "Dernière observation"),
-                                     ("decision", "Dernière décision stratégique"),
                                      ("error", "Dernière erreur")])
         last.add(self.kv_last)
         self.body.addWidget(last)
@@ -121,8 +121,6 @@ class HomePage(Page):
         self.btn_start.clicked.connect(self._start)
         self.btn_pause.clicked.connect(self._pause)
         self.btn_stop.clicked.connect(self._stop)
-        self.kv_last.set("decision", "Aucune dans le jeu réel (le moteur ne joue qu'en simulation, "
-                                     "page Stratégie).", P.TEXT_DIM)
 
     # -- actions -------------------------------------------------------------
     def _start(self) -> None:

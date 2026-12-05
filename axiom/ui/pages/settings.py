@@ -94,6 +94,21 @@ class SettingsPage(Page):
         self._update_signals.downloaded.connect(self._update_downloaded)
         self._update_info = None
 
+        # --- game -----------------------------------------------------------------
+        game = Card("Jeu", "Choisi au lancement d'AXIOM.")
+        grow = QHBoxLayout()
+        grow.addWidget(label(f"Jeu actuel : {ctx.profile.display_name if ctx.profile else '—'}"))
+        self.chk_ask_game = QCheckBox("Demander le jeu à chaque lancement")
+        self.chk_ask_game.setChecked(not ctx.config.interface.remember_game)
+        self.chk_ask_game.toggled.connect(self._ask_game_changed)
+        grow.addWidget(self.chk_ask_game)
+        b_switch = QPushButton(icon("refresh", P.TEXT), " Changer de jeu (redémarre AXIOM)")
+        b_switch.clicked.connect(self._switch_game)
+        grow.addWidget(b_switch)
+        grow.addStretch(1)
+        game.body.addLayout(grow)
+        self.body.addWidget(game)
+
         # --- capture --------------------------------------------------------------
         cap = Card("Capture")
         form = QFormLayout()
@@ -381,6 +396,21 @@ class SettingsPage(Page):
             self.update_label.setText(f"Lancement de l'installateur impossible : {exc}")
             return
         log.info("Installateur lancé, fermeture d'AXIOM.")
+        self.window().close()
+
+    def _ask_game_changed(self, on: bool) -> None:
+        self.ctx.config.interface.remember_game = not on
+        self.ctx.save_config()
+
+    def _switch_game(self) -> None:
+        tasks = self.window().pages.get("automation") if hasattr(self.window(), "pages") else None
+        if tasks is not None and getattr(tasks, "_runner", None) is not None:
+            QMessageBox.information(self, "Changer de jeu", "Arrêtez d'abord l'automatisation en cours.")
+            return
+        self.ctx.config.interface.remember_game = False
+        self.ctx.save_config()
+        self.ctx.options["restart"] = True
+        log.info("Changement de jeu : redémarrage d'AXIOM.")
         self.window().close()
 
     def on_shown(self) -> None:

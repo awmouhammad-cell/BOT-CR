@@ -22,13 +22,14 @@ def test_roundtrip_and_unknown_keys(tmp_path):
 def test_values_clamped_and_safety_rules_enforced(tmp_path):
     p = tmp_path / "config.json"
     p.write_text(json.dumps({"capture": {"target_fps": 999, "method": "hack"},
-                             "tasks": {"allow_gems": True, "require_confirmation": False},
+                             "game": "pacman", "actions": {"farm_games": 9999},
                              "logging": {"level": "LOUD"}}), encoding="utf-8")
     cfg = ConfigStore(p).load()
     assert cfg.capture.target_fps == 60
     assert cfg.capture.method == "auto"
-    assert cfg.tasks.allow_gems is False
-    assert cfg.tasks.require_confirmation is True
+    assert cfg.game == ""                       # unknown game: ask again at launch
+    assert cfg.actions.farm_games == 50
+    assert cfg.actions.real_enabled is False
     assert cfg.logging.level == "INFO"
 
 

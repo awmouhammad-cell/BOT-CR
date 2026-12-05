@@ -10,7 +10,7 @@ from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QCheckBox, QComboBox, QHBoxLayout, QPushButton
 
 from ...core.logging import VISION
-from ...vision.classifier import LABELS_FR, train_from_database
+from ...vision.classifier import LABELS_FR, game_models_dir, train_from_database
 from ...vision.dataset import save_png
 from ..components.widgets import Banner, Card, Page, VideoView, label
 from ..icons import icon
@@ -133,7 +133,9 @@ class VisionPage(Page):
             from ...vision.classifier import load_default
             builtin = getattr(self.ctx.profile, "builtin_screen_model", None)
             base = load_default(self.ctx.paths.models_dir / "__none__", builtin)
-            clf, msg = train_from_database(self.ctx.db, self.ctx.paths.models_dir, base)
+            game = self.ctx.profile.id
+            clf, msg = train_from_database(self.ctx.db, game_models_dir(self.ctx.paths.models_dir, game),
+                                           base, game)
             clf.source = "votre modèle (captures intégrées + les vôtres)"
         except ValueError as exc:
             self.model_label.setText(str(exc))
@@ -188,20 +190,13 @@ class VisionPage(Page):
         now = time.monotonic()
         if self.chk_annot.isChecked() and now >= self._next_find:
             self._next_find = now + 0.4
-            from ...games.clash_royale.shop import analyse
-            v = analyse(frame)
             overlays = []
-            if v.shop_tab:
-                m = v.shop_tab
-                overlays.append(((m.x, m.y, m.w, m.h), f"Magasin {m.score:.0%}", P.SUCCESS))
-            if v.deals:
-                m = v.deals
-                overlays.append(((m.x, m.y, m.w, m.h), f"Affaires du jour {m.score:.0%}", P.SUCCESS))
-            if v.slot and v.slot_visible:
-                x0, y0, x1, y1 = v.slot
-                state = "récupérée" if v.claimed else (f"payante ({v.priced})" if v.priced else "GRATUITE ?")
-                overlays.append(((x0, y0, x1 - x0, y1 - y0), f"1re offre : {state}",
-                                 P.WARNING if v.claimed or v.priced else P.SUCCESS))
+            if self.ctx.profile is not None and self.ctx.profile.id == "clash_royale":
+                from ...games.clash_royale.farm import read_screen
+                sc = read_screen(frame)
+                for m, name in ((sc.combat, "Combat"), (sc.rejouer, "Rejouer"), (sc.ok, "OK")):
+                    if m is not None:
+                        overlays.append(((m.x, m.y, m.w, m.h), f"{name} {m.score:.0%}", P.SUCCESS))
             self.analysed.overlays = overlays
         pred = self.ctx.last_prediction
         if self.ctx.capture and self.ctx.capture.status().test_source:
