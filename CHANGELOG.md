@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.8.0] — Règles du bot AFK Arena, mises à jour réparées (version de test)
+
+### Modifié
+- AFK Arena, campagne : le bot suit une liste de règles affichée dans l'application (Débuter →
+  Débuter, Combat → Combat, VICTOIRE → Niveau suivant, DÉFAITE → Réessayer, fenêtre « Remarque » →
+  Annuler, coffre / récompenses rapides ouverts → Fermer, montée de niveau → continuer, combat →
+  allumer AUTO). Il ne s'arrête plus sur un écran inhabituel : il attend, touche « continuer »,
+  puis « Retour ». Fin de chapitre sans « Niveau suivant » gérée.
+- Défaites : réessaie sans limite par défaut (réglage « arrêter après N défaites de suite »).
+- Arrêt si « Débuter » ne lance plus de combat (chapitre suivant verrouillé).
+- Écrans inconnus enregistrés sur le PC (datasets/afk_arena/inconnus) pour être appris.
+- Récompenses gratuites : revient seul à l'onglet Campagne au lieu de s'arrêter.
+
+### Corrigé
+- Mises à jour : AXIOM ne trouvait aucune version (les versions de test sont des « pré-versions »,
+  ignorées par l'adresse utilisée). Vérification au démarrage activée, avec proposition
+  d'installer ; l'installateur ferme AXIOM s'il est encore ouvert.
+
+
 ## [0.7.0] — AFK Arena (version de test)
 
 ### Ajouté
