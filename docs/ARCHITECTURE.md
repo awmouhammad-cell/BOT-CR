@@ -17,14 +17,14 @@ axiom/
 │   ├── detector.py        détection Google Play Jeux + fenêtre du jeu
 │   ├── backends.py        WGC, PrintWindow, copie d'écran, source de test
 │   └── manager.py         worker : recherche, repli, reconnexion, image figée, statistiques
-├── games/                 profils de jeu (un sous-paquet par jeu)
-│   └── clash_royale/
-├── vision/                états du jeu + machine à états à hystérésis ; sauvegarde d'images
+├── games/                 profils de jeu (un sous-paquet par jeu), choisi au lancement
+│   ├── hosts.py           Google Play Jeux
+│   ├── clash_royale/      profil, farm de couronnes, boutons et modèle d'écrans intégrés
+│   └── afk_arena/         profil (détection de la fenêtre)
+├── actions/               clics Win32, recherche de modèles d'image, base des routines
+├── vision/                modèle d'écrans (k plus proches voisins, un par jeu), états
 ├── memory/                SQLite + migrations
-├── intelligence/          (V0.4) moteur stratégique
-├── tasks/                 (V0.5) tâches quotidiennes
-├── simulation/            (V0.6) simulateur indépendant
-├── updater/               vérification GitHub Releases (téléchargement en V0.8)
+├── updater/               vérification et téléchargement vérifié des mises à jour
 ├── tools/                 diagnostics en ligne de commande
 └── ui/                    PySide6 : thème, logo, composants, animation, pages
 ```
@@ -45,15 +45,15 @@ axiom/
 ## Ajouter un jeu
 
 Créer `axiom/games/<jeu>/profile.py` avec un `GameProfile` (plateforme hôte, mots-clés de
-titre) et l'enregistrer dans `games/registry.py`. Les modules de reconnaissance et de
-stratégie spécifiques seront rattachés au profil.
+titre, automatisations) et l'enregistrer dans `games/registry.py` : il apparaît dans la fenêtre
+de choix du jeu. Ses routines héritent de `actions.runner.Runner`.
 
 ## Mémoire, règles, inférence, apprentissage
 
 | Terme | Signification dans AXIOM | Statut |
 |---|---|---|
 | Mémoire | enregistrement d'historique et de captures | V0.1 ✓ |
-| Règles stratégiques | décisions par règles/scores écrits à la main | V0.4 |
+| Règles | routines d'automatisation écrites à la main | V0.5 |
 | Inférence | exécution d'un modèle déjà entraîné | V0.2 |
 | Entraînement | ajustement d'un modèle sur un dataset annoté | V0.7 |
 | Apprentissage réel | amélioration mesurée sur des données de validation | V0.7+ |

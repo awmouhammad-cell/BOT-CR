@@ -120,8 +120,15 @@ produire `installer\Output\AXIOM-Setup-0.1.0.exe`. Ce build n'est pas une versio
   (sa désactivation nécessite Windows 11).
 
 ## V0.5 — Farm de couronnes
-1. Menu principal du jeu ouvert, capture démarrée : **Tâches → Farm de couronnes → Tester** doit
+1. Menu principal du jeu ouvert, capture démarrée : **Automatisation → Tester** doit
    annoncer « menu principal (bouton Combat) ».
 2. Sur l'écran de fin d'une partie : **Tester** doit annoncer « écran de fin (Rejouer / OK) ».
 3. Lancer avec 2 parties et retour au salon toutes les 2 : attendu Combat → (défaite) → Rejouer
    → (défaite) → OK → menu. Signaler tout écran où AXIOM reste bloqué (capture d'écran).
+
+## V0.6 — Choix du jeu
+1. Au lancement, la fenêtre « À quel jeu jouez-vous ? » s'ouvre : choisir Clash Royale, puis
+   vérifier que la barre latérale affiche « Jeu : Clash Royale » et la page Automatisation.
+2. Paramètres → **Changer de jeu** : AXIOM se ferme et se rouvre sur la fenêtre de choix.
+3. Choisir AFK Arena avec le jeu ouvert : Accueil → **Démarrer**, la fenêtre doit être trouvée
+   et l'image affichée. Sinon : Paramètres → Diagnostic, copier le rapport.

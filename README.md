@@ -3,27 +3,24 @@
 <h1 align="center">AXIOM</h1>
 <p align="center"><b>Observe. Think. Adapt.</b></p>
 
-AXIOM est un logiciel Windows local d'analyse de jeux vidéo : il observe la fenêtre du jeu,
-reconnaîtra progressivement ce qui s'y passe, mémorisera ses observations et proposera des
-décisions expliquées. Premier jeu pris en charge : **Clash Royale sur Google Play Jeux pour PC**.
-L'architecture est modulaire (profils de jeu) pour accueillir d'autres jeux plus tard.
+AXIOM est un logiciel Windows local qui observe la fenêtre d'un jeu sur **Google Play Jeux pour
+PC**, reconnaît ses écrans et ses boutons, et peut exécuter des routines simples sur autorisation.
+Au lancement, on choisit le jeu : **Clash Royale** ou **AFK Arena**.
 
-> **État actuel : V0.4 (version de test).** AXIOM reconnaît seul les écrans du jeu et le
-> Magasin, et peut récupérer l'offre gratuite du jour dans le vrai jeu (désactivé par défaut,
-> avertissement dans la page Tâches).
+> **État actuel : V0.6 (version de test).**
+> - Clash Royale : farm de couronnes par défaites volontaires (Combat → aucune carte jouée →
+>   Rejouer, retour au salon toutes les N parties). Désactivé tant que vous ne l'autorisez pas.
+> - AFK Arena : détection de la fenêtre et capture ; aucune automatisation encore (les écrans
+>   doivent d'abord être appris à partir de captures).
 >
-> **Depuis V0.2 :** AXIOM capture le jeu en direct et reconnaît les
-> écrans que vous lui avez appris (modèle entraîné sur vos captures). Son moteur stratégique,
-> ses tâches quotidiennes et son analyse de deck fonctionnent **dans un simulateur
-> indépendant**. Dans le vrai jeu, il n'agit que si vous l'autorisez, et seulement pour l'offre gratuite. Non implémenté : lecture des cartes, de l'élixir, des unités et du texte à l'écran.
 > Voir [CHANGELOG.md](CHANGELOG.md) et [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Principes
 
 - 100 % local, gratuit, sans compte ni service d'IA externe.
-- Observation seule dans le jeu réel : pas d'injection, pas de lecture/écriture mémoire,
-  pas de contournement de protection. Les actions autonomes ne s'exécutent que dans le
-  simulateur indépendant d'AXIOM.
+- Pas d'injection, pas de lecture/écriture mémoire, pas de contournement de protection : AXIOM
+  voit l'image de la fenêtre et envoie des clics de souris, comme une personne.
+- Actions dans le jeu réel désactivées par défaut ; jamais d'achat ni de dépense de gemmes.
 - Aucune donnée inventée : ce qui n'est pas implémenté est affiché comme tel.
 
 ## Télécharger et installer

@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.6.0] — Choix du jeu (version de test)
+
+### Ajouté
+- Fenêtre de choix du jeu au lancement : **Clash Royale** ou **AFK Arena** (option « Ne plus
+  demander » ; Paramètres → Changer de jeu, qui redémarre AXIOM ; `--game` en ligne de commande).
+- Profil AFK Arena : détection de la fenêtre dans Google Play Jeux et capture. Aucune
+  automatisation pour l'instant.
+- Un modèle d'écrans par jeu.
+- Page « Automatisation » (remplace Tâches) et statistiques des automatisations (exécutions,
+  parties de farm terminées).
+
+### Retiré (à la demande de l'utilisateur)
+- Clash Royale : pages Deck et Stratégie, simulateur, tâches quotidiennes simulées, base de
+  cartes, offre gratuite de la boutique. Il reste uniquement le farm de couronnes.
+
+
 ## [0.5.0] — Farm de couronnes (version de test)
 
 ### Ajouté
