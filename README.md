@@ -7,11 +7,11 @@ AXIOM est un logiciel Windows local qui observe la fenêtre d'un jeu sur **Googl
 PC**, reconnaît ses écrans et ses boutons, et peut exécuter des routines simples sur autorisation.
 Au lancement, on choisit le jeu : **Clash Royale** ou **AFK Arena**.
 
-> **État actuel : V0.6 (version de test).**
+> **État actuel : V0.7 (version de test).**
 > - Clash Royale : farm de couronnes par défaites volontaires (Combat → aucune carte jouée →
 >   Rejouer, retour au salon toutes les N parties). Désactivé tant que vous ne l'autorisez pas.
-> - AFK Arena : détection de la fenêtre et capture ; aucune automatisation encore (les écrans
->   doivent d'abord être appris à partir de captures).
+> - AFK Arena : campagne automatique contre l'ordinateur (mode AUTO du jeu) et récompenses
+>   gratuites du jour (coffre AFK, récompense rapide gratuite, e-mails, cœurs d'amitié).
 >
 > Voir [CHANGELOG.md](CHANGELOG.md) et [docs/ROADMAP.md](docs/ROADMAP.md).
 

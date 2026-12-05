@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.7.0] — AFK Arena (version de test)
+
+### Ajouté
+- AFK Arena, campagne automatique contre l'ordinateur : Débuter → Combat → combat en mode AUTO du
+  jeu (activé s'il est éteint) → VICTOIRE → Niveau suivant. Nombre de paliers réglable ; après une
+  défaite, « Réessayer » le nombre de fois choisi, puis arrêt.
+- AFK Arena, récompenses gratuites du jour : coffre AFK, récompense rapide gratuite, e-mails
+  (Tout récupérer), cœurs d'amitié (Envoyer et Recevoir).
+- 22 boutons et écrans reconnus, découpés dans les vidéos de l'utilisateur (score 0,84–1,00 sur le
+  bon écran, 0,75 au plus ailleurs). Vérifié sur 6 minutes de vidéo.
+- Sécurité : aucun bouton n'est touché si une icône de diamant est dessus ou à côté (ex. « Utiliser
+  50 diamants », « Acheter X1800 ») ; AXIOM touche « Fermer ».
+- Recherche d'image plus rapide (image réduite de moitié pour les grands éléments).
+
+
 ## [0.6.0] — Choix du jeu (version de test)
 
 ### Ajouté

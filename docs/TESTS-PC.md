@@ -132,3 +132,12 @@ produire `installer\Output\AXIOM-Setup-0.1.0.exe`. Ce build n'est pas une versio
 2. Paramètres → **Changer de jeu** : AXIOM se ferme et se rouvre sur la fenêtre de choix.
 3. Choisir AFK Arena avec le jeu ouvert : Accueil → **Démarrer**, la fenêtre doit être trouvée
    et l'image affichée. Sinon : Paramètres → Diagnostic, copier le rapport.
+
+## V0.7 — AFK Arena
+1. Choisir AFK Arena, ouvrir l'onglet **Campagne** du jeu, Accueil → **Démarrer**.
+2. Automatisation → Campagne → **Tester** : doit annoncer « écran Campagne (bouton Débuter) ».
+3. Lancer avec 2 paliers : attendu Débuter → Combat → (AUTO activé si éteint) → Victoire →
+   Niveau suivant → Combat → Victoire → retour à la Campagne.
+4. Récompenses gratuites → **Tester**, puis **Récupérer maintenant** : coffre AFK (vérifier que le
+   tap tombe bien sur le tas de coffres), récompense rapide gratuite, e-mails, amis. Une 2e
+   exécution doit refuser la récompense rapide payante et toucher « Fermer ».
