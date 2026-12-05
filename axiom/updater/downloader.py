@@ -99,4 +99,5 @@ def launch_installer(path: Path) -> None:
         raise UpdateError("L'installateur ne peut être lancé que sous Windows.")
     if not path.is_file():
         raise UpdateError("Installateur introuvable.")
-    subprocess.Popen([str(path)], close_fds=True)
+    # The installer closes AXIOM if it is still running, then restarts it at the end.
+    subprocess.Popen([str(path), "/CLOSEAPPLICATIONS", "/RESTARTAPPLICATIONS"], close_fds=True)

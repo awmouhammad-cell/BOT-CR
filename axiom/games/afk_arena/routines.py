@@ -125,21 +125,70 @@ class _AfkRunner(Runner):
         return rep
 
 
-class CampaignRunner(_AfkRunner):
-    """Plays campaign stages against the computer with the game's own AUTO mode.
+# What AXIOM does on each screen of the campaign, in priority order. Shown in
+# the interface ("Règles du bot"). key = template that identifies the screen,
+# action = template to tap ("" = special handling, see CampaignRunner).
+CAMPAIGN_RULES = (
+    ("remarque", "annuler", "Fenêtre « Remarque » (combat auto, achat…) → Annuler"),
+    ("victoire", "niveau_suivant", "VICTOIRE → Niveau suivant"),
+    ("defaite", "reessayer", "DÉFAITE → Réessayer"),
+    ("levelup", "levelup", "Montée de niveau → toucher pour continuer"),
+    ("afk_title", "fermer", "Fenêtre du coffre AFK ouverte → Fermer"),
+    ("fast_title", "fermer", "Fenêtre des récompenses rapides → Fermer"),
+    ("combat", "combat", "Préparation (bouton Combat) → Combat"),
+    ("debuter", "debuter", "Écran Campagne (bouton Débuter) → Débuter"),
+    ("pause", "", "Combat en cours → attendre ; allumer AUTO s'il est éteint"),
+)
+UNKNOWN_RULE = ("Écran inconnu (histoire, nouveau chapitre, chargement…) → attendre 6 s, puis toucher le bas "
+                "de l'écran (« Touchez l'écran pour continuer » / onglet Campagne), puis « Retour » ; "
+                "l'image est enregistrée pour apprendre ce nouvel écran.")
 
-    Débuter → Combat → (AUTO) → VICTOIRE → Niveau suivant → Combat → ...
-    On a defeat: "Réessayer" up to ``retries`` times, then stop.
+
+class CampaignRunner(_AfkRunner):
+    """Plays campaign stages against the computer by following CAMPAIGN_RULES.
+
+    It never stops on an unusual screen: it waits, taps to continue, then
+    tries "Retour". It stops when the number of stages is reached, after the
+    chosen number of defeats in a row (0 = never), when "Débuter" no longer
+    starts a battle (chapter locked), or when nothing is recognised for 5 min.
     """
 
-    def __init__(self, *a, stages: int = 5, retries: int = 1, **k):
+    UNKNOWN_WAIT_S = 6.0
+    NOTHING_TIMEOUT_S = 5 * 60
+
+    def __init__(self, *a, stages: int = 5, retries: int = 0, unknown_dir=None, **k):
         super().__init__(*a, **k)
         self.stages = max(1, int(stages))
-        self.retries = max(0, int(retries))
-        self.MAX_DURATION_S = self.stages * (self.retries + 1) * (BATTLE_TIMEOUT_S + 60) + 120
-        self.MAX_ACTIONS = self.stages * (self.retries + 1) * 6 + 20
+        self.retries = max(0, int(retries))          # defeats in a row before stopping; 0 = never stop
+        self.unknown_dir = unknown_dir
+        self.MAX_DURATION_S = self.stages * 20 * 60 + 600
+        self.MAX_ACTIONS = self.stages * 60 + 100
         self.won = 0
         self.lost = 0
+        self.saved_unknown = 0
+
+    def _read(self, frame) -> str:
+        """Key of the first rule whose screen is visible, or "" if none."""
+        keys = [r[0] for r in CAMPAIGN_RULES]
+        found = look(frame, *[k for k in keys if k != "combat"])
+        if "combat" not in found:
+            m = match(frame, "combat", 0.72)          # pressed button scores a little lower
+            if m is not None:
+                found["combat"] = m
+        return next((k for k in keys if k in found), "")
+
+    def _save_unknown(self, frame) -> None:
+        if self.unknown_dir is None or self.saved_unknown >= 30:
+            return
+        try:
+            import cv2
+            folder = Path(self.unknown_dir)
+            folder.mkdir(parents=True, exist_ok=True)
+            path = folder / time.strftime("inconnu-%Y%m%d-%H%M%S.png")
+            cv2.imwrite(str(path), frame[:, :, :3])
+            self.saved_unknown += 1
+        except Exception:  # noqa: BLE001 - saving is a bonus, never a reason to stop
+            pass
 
     def run(self) -> RunReport:
         rep = RunReport(self.dry_run)
@@ -148,70 +197,87 @@ class CampaignRunner(_AfkRunner):
             templates()
             frame, window = self._frame()
             self.input.focus(getattr(window, "hwnd", 0))
-            screen = campaign_screen(frame)
+            key = self._read(frame)
             if self.dry_run:
-                names = {"campaign": "écran Campagne (bouton Débuter)", "prepare": "préparation (bouton Combat)",
-                         "battle": "combat en cours", "victory": "VICTOIRE", "defeat": "DÉFAITE",
-                         "levelup": "montée de niveau", "popup": "fenêtre de récompenses",
-                         "unknown": "écran non reconnu"}
-                self._say(rep, f"Mode test : {names[screen]}. Aucun clic envoyé.")
+                rule = next((r[2] for r in CAMPAIGN_RULES if r[0] == key), UNKNOWN_RULE)
+                self._say(rep, f"Mode test : règle qui s'appliquerait maintenant : {rule}. Aucun clic envoyé.")
                 rep.outcome = "terminé (test)"
                 return rep
-            if screen == "unknown":
-                raise ActionError("Ouvrez l'onglet Campagne du jeu (bouton « Débuter » visible), puis relancez.")
-            streak = 0              # defeats in a row on the current stage
-            last_progress = time.monotonic()
+            streak = 0                       # defeats in a row
+            debuter_taps = 0                 # "Débuter" taps not followed by a battle
+            last_known = time.monotonic()
+            unknown_since = None
+            unknown_taps = 0
+            battle_since = None
             auto_checked = False
-            stop_after_screen = False
+            finishing = False
             while True:
                 frame, window = self._frame()
-                screen = campaign_screen(frame)
+                key = self._read(frame)
                 now = time.monotonic()
-                if screen == "victory":
+                if key:
+                    last_known = now
+                    unknown_since, unknown_taps = None, 0
+                if key != "pause":
+                    battle_since, auto_checked = None, False
+
+                if key == "remarque":
+                    m = match(frame, "annuler", 0.75)
+                    if m is None:
+                        raise ActionError("Fenêtre « Remarque » sans bouton Annuler reconnu.")
+                    self._tap(rep, frame, window, "Annuler (fenêtre Remarque)", *m.center)
+                    self._wait_s(1.5)
+                elif key == "victoire":
                     self.won += 1
                     streak = 0
-                    auto_checked = False
                     self._say(rep, f"Victoire ({self.won}/{self.stages}).")
                     if self.won >= self.stages:
+                        finishing = True
                         m = look(frame, "victoire")["victoire"]
                         self._tap(rep, frame, window, "continuer", *m.center)
-                        stop_after_screen = True
                     elif not self._press(rep, frame, window, "niveau_suivant", "Niveau suivant"):
-                        m = look(frame, "victoire")["victoire"]
-                        self._tap(rep, frame, window, "continuer", *m.center)
-                    last_progress = now
+                        m = look(frame, "victoire")["victoire"]   # last stage of a chapter: no button
+                        self._tap(rep, frame, window, "continuer (fin de chapitre ?)", *m.center)
                     self._wait_s(3.0)
-                elif screen == "defeat":
+                elif key == "defaite":
                     self.lost += 1
                     streak += 1
-                    auto_checked = False
-                    if streak > self.retries:
-                        self._say(rep, f"Défaite {streak} fois de suite sur ce palier : équipe trop faible, arrêt.")
+                    if self.retries and streak >= self.retries:
+                        self._say(rep, f"{streak} défaite(s) de suite : arrêt (réglage « arrêter après »).")
+                        finishing = True
                         m = look(frame, "defaite")["defaite"]
                         self._tap(rep, frame, window, "continuer", *m.center)
-                        stop_after_screen = True
                     else:
-                        self._say(rep, f"Défaite : nouvel essai ({streak}/{self.retries}).")
+                        self._say(rep, f"Défaite (n° {streak} de suite) : Réessayer.")
                         if not self._press(rep, frame, window, "reessayer", "Réessayer"):
-                            raise ActionError("Bouton « Réessayer » introuvable.")
-                    last_progress = now
+                            m = look(frame, "defaite")["defaite"]
+                            self._tap(rep, frame, window, "continuer", *m.center)
                     self._wait_s(3.0)
-                elif stop_after_screen and screen in ("campaign", "prepare"):
+                elif finishing and key in ("debuter", "combat"):
                     break
-                elif screen == "levelup":
+                elif key == "levelup":
                     m = look(frame, "levelup")["levelup"]
                     self._tap(rep, frame, window, "montée de niveau (continuer)", *m.center)
                     self._wait_s(2.0)
-                elif screen == "prepare":
+                elif key in ("afk_title", "fast_title"):
+                    self._press(rep, frame, window, "fermer", "Fermer")
+                    self._wait_s(1.5)
+                elif key == "combat":
+                    debuter_taps = 0
                     self._press(rep, frame, window, "combat", "Combat", min_score=0.72)
-                    last_progress = now
                     self._wait_s(3.0)
-                elif screen == "campaign":
+                elif key == "debuter":
+                    if debuter_taps >= 3:
+                        raise ActionError("« Débuter » ne lance plus de combat : chapitre suivant verrouillé "
+                                          "(niveau de joueur requis ?) ou écran bloqué.")
+                    debuter_taps += 1
                     self._press(rep, frame, window, "debuter", "Débuter")
-                    last_progress = now
                     self._wait_s(3.0)
-                elif screen == "battle":
-                    if not auto_checked and now - last_progress > 4 * self.settle_s:
+                elif key == "pause":
+                    debuter_taps = 0
+                    if battle_since is None:
+                        battle_since = now
+                    if not auto_checked and now - battle_since > 3 * self.settle_s:
                         auto_checked = True
                         pause = look(frame, "pause")["pause"]
                         if not auto_is_on(frame, pause):
@@ -219,14 +285,25 @@ class CampaignRunner(_AfkRunner):
                             self._tap(rep, frame, window, "AUTO (activer le combat automatique)",
                                       pause.x + pause.w / 2 + w * 0.627, pause.y + pause.h / 2)
                     self._wait_s(1.0)
-                elif screen == "popup":
-                    raise ActionError("Fenêtre de récompenses ouverte : fermez-la, puis relancez.")
                 else:
+                    if unknown_since is None:
+                        unknown_since = now
+                        self._save_unknown(frame)
+                    elif now - unknown_since > self.UNKNOWN_WAIT_S * self.settle_s * (unknown_taps + 1):
+                        unknown_taps += 1
+                        if unknown_taps % 3 == 0 and self._press(rep, frame, window, "back", "Retour"):
+                            pass
+                        else:
+                            h, w = frame.shape[:2]
+                            self._tap(rep, frame, window, "écran inconnu : toucher pour continuer",
+                                      w * 0.5, h * 0.965)
+                    if now - last_known > self.NOTHING_TIMEOUT_S:
+                        raise ActionError("Aucun écran connu depuis 5 minutes : arrêt par sécurité.")
                     self._wait_s(1.0)
-                if time.monotonic() - last_progress > BATTLE_TIMEOUT_S:
-                    raise ActionError("Aucun résultat de combat depuis 5 minutes : arrêt par sécurité.")
             rep.outcome = "terminé"
-            self._say(rep, f"Campagne : {self.won} victoire(s), {self.lost} défaite(s).")
+            self._say(rep, f"Campagne : {self.won} victoire(s), {self.lost} défaite(s)"
+                           + (f", {self.saved_unknown} écran(s) inconnu(s) enregistré(s)" if self.saved_unknown else "")
+                           + ".")
             return rep
         except (UserInterrupt, ActionError, RuntimeError) as exc:
             return self._finish(rep, exc)
@@ -266,7 +343,8 @@ class DailyRewardsRunner(_AfkRunner):
                 rep.outcome = "terminé (test)"
                 return rep
             if "debuter" not in here:
-                raise ActionError("Ouvrez l'onglet Campagne du jeu (bouton « Débuter » visible), puis relancez.")
+                self._say(rep, "Écran Campagne non visible : AXIOM essaie d'y revenir.")
+                self._back_to_campaign(rep)
             for step in self.steps:
                 getattr(self, f"_{step}")(rep)
                 self._back_to_campaign(rep)
@@ -363,11 +441,18 @@ class DailyRewardsRunner(_AfkRunner):
         self._wait_s(2.0)
 
     def _back_to_campaign(self, rep) -> None:
-        for _ in range(4):
+        for i in range(6):
             frame, window, key = self._until(("debuter",), 2.5)
             if key is not None:
                 return
-            if not self._press(rep, frame, window, "back", "Retour"):
-                self._tap(rep, frame, window, "continuer", frame.shape[1] * 0.5, frame.shape[0] * 0.1)
+            if look(frame, "remarque"):
+                self._press(rep, frame, window, "annuler", "Annuler (fenêtre Remarque)", min_score=0.75)
+            elif look(frame, "afk_title", "fast_title"):
+                self._press(rep, frame, window, "fermer", "Fermer")
+            elif i % 2 == 0 and self._press(rep, frame, window, "back", "Retour"):
+                pass
+            else:   # reward window or other tab: the bottom middle is "Touchez l'écran" / the Campaign tab
+                self._tap(rep, frame, window, "onglet Campagne / continuer",
+                          frame.shape[1] * 0.5, frame.shape[0] * 0.965)
             self._wait_s(1.5)
         raise ActionError("Impossible de revenir à l'écran Campagne.")

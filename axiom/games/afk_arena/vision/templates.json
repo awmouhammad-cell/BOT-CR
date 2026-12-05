@@ -88,6 +88,18 @@
   "back": {
    "frame_w": 574,
    "frame_h": 1032
+  },
+  "remarque": {
+   "frame_w": 574,
+   "frame_h": 1032
+  },
+  "annuler": {
+   "frame_w": 574,
+   "frame_h": 1032
+  },
+  "confirmer": {
+   "frame_w": 574,
+   "frame_h": 1032
   }
  }
 }

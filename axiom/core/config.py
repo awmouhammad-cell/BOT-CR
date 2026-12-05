@@ -18,7 +18,7 @@ from typing import Any
 
 log = logging.getLogger("axiom.core.config")
 
-CONFIG_SCHEMA_VERSION = 1
+CONFIG_SCHEMA_VERSION = 2
 
 CAPTURE_METHODS = ("auto", "wgc", "printwindow", "screen", "test")
 LOG_LEVELS = ("DEBUG", "INFO", "WARNING")
@@ -74,12 +74,12 @@ class ActionsConfig:
     farm_games: int = 5
     farm_lobby_every: int = 5
     afk_stages: int = 10
-    afk_retries: int = 1
+    afk_retries: int = 0          # stop after N defeats in a row; 0 = never
 
 
 @dataclass
 class UpdatesConfig:
-    check_on_startup: bool = False
+    check_on_startup: bool = True
 
 
 @dataclass
@@ -128,7 +128,7 @@ class AppConfig:
         self.actions.farm_games = int(_clamp(self.actions.farm_games, 1, 50))
         self.actions.farm_lobby_every = int(_clamp(self.actions.farm_lobby_every, 1, 50))
         self.actions.afk_stages = int(_clamp(self.actions.afk_stages, 1, 200))
-        self.actions.afk_retries = int(_clamp(self.actions.afk_retries, 0, 10))
+        self.actions.afk_retries = int(_clamp(self.actions.afk_retries, 0, 50))
         self.schema_version = CONFIG_SCHEMA_VERSION
         return self
 
@@ -198,7 +198,11 @@ class ConfigStore:
             self.config = AppConfig().validate()
             self.save()
             return self.config
-        self.config = _from_dict(AppConfig, data).validate()
+        self.config = _from_dict(AppConfig, data)
+        if int(data.get("schema_version") or 1) < 2:
+            # v2: update check at startup on by default (it was off and easy to miss)
+            self.config.updates.check_on_startup = True
+        self.config.validate()
         return self.config
 
     def save(self) -> None:

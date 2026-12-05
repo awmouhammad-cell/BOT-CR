@@ -13,7 +13,8 @@ POS = {"debuter": (240, 872), "fast_icon": (462, 855), "email_icon": (492, 300),
        "fast_recuperer": (325, 665), "fermer": (150, 665), "combat": (205, 960), "victoire": (145, 425),
        "niveau_suivant": (225, 905), "defaite": (135, 415), "reessayer": (230, 905), "levelup": (148, 315),
        "pause": (24, 768), "mail_title": (240, 95), "tout_recuperer": (345, 838), "amis_title": (250, 25),
-       "envoyer_recevoir": (410, 852), "back": (5, 950), "diamond": (318, 655)}
+       "envoyer_recevoir": (410, 852), "back": (5, 950), "diamond": (318, 655),
+       "remarque": (228, 352), "annuler": (148, 680), "confirmer": (338, 682)}
 
 
 class Win:
@@ -52,6 +53,8 @@ SCREENS = {
     "rewards": (),
     "mail": ("mail_title", "tout_recuperer", "back"),
     "friends": ("amis_title", "envoyer_recevoir", "back"),
+    "remarque": ("remarque", "annuler", "confirmer"),
+    "story": (),          # a screen AXIOM has never seen (new chapter, story...)
 }
 
 
@@ -64,6 +67,7 @@ class FakeAfk:
         self.auto_on = auto_on
         self.taps = []
         self.after_rewards = "campaign"
+        self.after_victory = "campaign"
 
     def frames(self):
         if self.state == "battle":
@@ -99,7 +103,20 @@ class FakeAfk:
         elif s == "battle" and 380 < x < 425 and 765 < y < 805:
             self.auto_on = True
         elif s == "victory":
-            self.state = "prepare" if inside("niveau_suivant", x, y) else "campaign"
+            if inside("niveau_suivant", x, y):
+                self.state = "prepare"
+            else:
+                self.state = self.after_victory
+        elif s == "story":
+            if y > 950:                                   # "touch to continue" at the bottom
+                self.story_taps = getattr(self, "story_taps", 0) + 1
+                if self.story_taps >= 2:
+                    self.state = "campaign"
+        elif s == "remarque":
+            if inside("annuler", x, y):
+                self.state = "prepare"
+            elif inside("confirmer", x, y):
+                self.confirmed = True
         elif s == "defeat":
             if inside("reessayer", x, y):
                 self._battle()
@@ -156,17 +173,35 @@ def test_campaign_three_stages_turns_auto_on():
     assert [c[0] for c in rep.clicks].count("Niveau suivant") == 2
 
 
-def test_campaign_stops_after_repeated_defeat():
+def test_campaign_stops_after_chosen_defeats_in_a_row():
     g = FakeAfk(results=("win", "loss", "loss", "win"), auto_on=True)
-    rep = CampaignRunner(g.frames, g, stages=5, retries=1, settle_s=0.001).run()
+    rep = CampaignRunner(g.frames, g, stages=5, retries=2, settle_s=0.001).run()
     assert rep.outcome == "terminé" and rep.count == 1
     assert [c[0] for c in rep.clicks].count("Réessayer") == 1
-    assert "trop faible" in " ".join(rep.steps)
+    assert "2 défaite(s) de suite" in " ".join(rep.steps)
 
 
-def test_campaign_refuses_unknown_start_and_dry_run_clicks_nothing():
-    g = FakeAfk(start="rewards")
-    assert CampaignRunner(g.frames, g, settle_s=0.001).run().outcome == "échec"
+def test_campaign_keeps_retrying_by_default():
+    g = FakeAfk(results=("win", "loss", "loss", "loss", "win", "win"), auto_on=True)
+    rep = CampaignRunner(g.frames, g, stages=3, settle_s=0.001).run()
+    assert rep.outcome == "terminé" and rep.count == 3
+    assert [c[0] for c in rep.clicks].count("Réessayer") == 3
+
+
+def test_campaign_goes_through_unknown_screens_and_remarque(tmp_path):
+    # last stage of a chapter: no "Niveau suivant", then a story screen never seen before
+    g = FakeAfk(start="story", auto_on=True)
+    g.after_victory = "story"
+    rep = CampaignRunner(g.frames, g, stages=2, settle_s=0.001, unknown_dir=tmp_path).run()
+    assert rep.outcome == "terminé", rep.steps
+    assert rep.count == 2
+    assert list(tmp_path.glob("inconnu-*.png"))          # unknown screen kept for learning
+    g = FakeAfk(start="remarque", auto_on=True)
+    rep = CampaignRunner(g.frames, g, stages=1, settle_s=0.001).run()
+    assert rep.outcome == "terminé" and not getattr(g, "confirmed", False)
+
+
+def test_campaign_dry_run_clicks_nothing():
     g = FakeAfk()
     rep = CampaignRunner(g.frames, DryRunInput(), settle_s=0.001).run()
     assert rep.outcome == "terminé (test)" and g.taps == []

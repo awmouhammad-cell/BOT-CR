@@ -165,7 +165,7 @@ class StartupController:
         else:
             self.window.fade_in()
         if self.ctx.config.updates.check_on_startup:
-            self.window.pages["settings"].check_updates_now()
+            self.window.pages["settings"].check_updates_now(ask=True)
 
 
 def shutdown(ctx: AppContext, status: str = "normale") -> None:

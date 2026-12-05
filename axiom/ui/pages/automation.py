@@ -35,7 +35,7 @@ def _afk_campaign(frames, backend, rects, params, **k):
     from ...games.afk_arena.routines import CampaignRunner
     k.pop("classifier", None)
     return CampaignRunner(frames, backend, rects, stages=params["afk_stages"],
-                          retries=params["afk_retries"], **k)
+                          retries=params["afk_retries"], unknown_dir=params.get("unknown_dir"), **k)
 
 
 def _afk_daily(frames, backend, rects, params, **k):
@@ -58,12 +58,12 @@ SPECS = {
         "Lancer le farm", _crown_farm),
     "afk_campaign": (
         "Campagne : avancer automatiquement (contre l'ordinateur)",
-        "Depuis l'onglet Campagne : « Débuter » → « Combat » → combat en mode AUTO du jeu → VICTOIRE → "
-        "« Niveau suivant », et ainsi de suite. Après une défaite : « Réessayer » le nombre de fois choisi, "
-        "puis arrêt (équipe trop faible pour ce palier).",
+        "AXIOM suit des règles simples (liste ci-dessous) : il touche le bouton qui correspond à l'écran "
+        "affiché, et ne s'arrête pas sur un écran inhabituel. Les écrans inconnus sont enregistrés sur "
+        "votre PC (dossier de données, datasets/afk_arena/inconnus) pour être appris ensuite.",
         "⚠  Automatiser des clics est contraire aux conditions de Lilith Games : risque de sanction du compte.",
         [("afk_stages", "Paliers à gagner :", 1, 200, ""),
-         ("afk_retries", "Nouveaux essais après une défaite :", 0, 10, "")],
+         ("afk_retries", "Arrêter après N défaites de suite (0 = jamais) :", 0, 50, "")],
         "Lancer la campagne", _afk_campaign),
     "afk_daily": (
         "Récompenses gratuites du jour",
@@ -167,6 +167,12 @@ class AutomationPage(Page):
         a = self.ctx.config.actions
         card = Card(title, desc)
         card.add(label(warning, "Muted", wrap=True)).setStyleSheet(f"color: {P.WARNING};")
+        if key == "afk_campaign":
+            from ...games.afk_arena.routines import CAMPAIGN_RULES, UNKNOWN_RULE
+            card.add(label("Règles du bot (dans l'ordre) :", "Muted"))
+            for i, (_k, _a, text) in enumerate(CAMPAIGN_RULES, 1):
+                card.add(label(f"  {i}. {text}", "Dim", wrap=True))
+            card.add(label(f"  {len(CAMPAIGN_RULES) + 1}. {UNKNOWN_RULE}", "Dim", wrap=True))
         if params:
             row = QHBoxLayout()
             for field, text, lo, hi, suffix in params:
@@ -268,6 +274,7 @@ class AutomationPage(Page):
         self._act_rows = []
         a = self.ctx.config.actions
         params = {f: int(getattr(a, f)) for f in ("farm_games", "farm_lobby_every", "afk_stages", "afk_retries")}
+        params["unknown_dir"] = self.ctx.paths.dataset_dir / "afk_arena" / "inconnus"
         self._runner = SPECS[kind][5](self._frames, backend, self._rects, params,
                                       on_event=self._signals.event.emit, scroll_method=a.scroll_method,
                                       classifier=self.ctx.classifier)

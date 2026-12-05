@@ -35,3 +35,11 @@ def test_versions():
     assert parse_version("v0.10.2") == (0, 10, 2)
     assert parse_version("1") == (1, 0, 0)
     assert is_newer("v0.2.0", "0.1.0") and not is_newer("0.1.0", "0.1.0")
+
+
+def test_update_picks_highest_release_including_prereleases():
+    from axiom.updater.checker import pick_latest
+    rels = [{"tag_name": "v0.6.0", "prerelease": True}, {"tag_name": "v0.10.0", "draft": True},
+            {"tag_name": "v0.7.0", "prerelease": True}, {"tag_name": "nightly"}]
+    assert pick_latest(rels)["tag_name"] == "v0.7.0"
+    assert pick_latest([]) is None

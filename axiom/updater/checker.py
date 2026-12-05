@@ -10,7 +10,9 @@ from dataclasses import dataclass
 
 from .. import __repository__, __version__
 
-API_URL = f"https://api.github.com/repos/{__repository__}/releases/latest"
+# All of the list, not /releases/latest: that one ignores pre-releases, and every
+# AXIOM test version is published as a pre-release.
+API_URL = f"https://api.github.com/repos/{__repository__}/releases?per_page=20"
 
 
 def parse_version(text: str) -> tuple[int, ...]:
@@ -38,7 +40,22 @@ class UpdateInfo:
     sums_url: str = ""
 
 
-def check_latest(timeout: float = 8.0) -> UpdateInfo:
+def pick_latest(releases: list) -> dict | None:
+    """Highest version among published (non-draft) releases, pre-releases included."""
+    best, best_v = None, None
+    for r in releases or []:
+        if not isinstance(r, dict) or r.get("draft"):
+            continue
+        try:
+            v = parse_version(str(r.get("tag_name") or ""))
+        except ValueError:
+            continue
+        if best_v is None or v > best_v:
+            best, best_v = r, v
+    return best
+
+
+def check_latest(timeout: float = 10.0) -> UpdateInfo:
     req = urllib.request.Request(API_URL, headers={
         "Accept": "application/vnd.github+json", "User-Agent": f"AXIOM/{__version__}"})
     try:
@@ -46,18 +63,20 @@ def check_latest(timeout: float = 8.0) -> UpdateInfo:
             data = json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         if exc.code == 404:
-            return UpdateInfo("no_release", "Aucune version publiée sur GitHub Releases pour le moment.")
+            return UpdateInfo("no_release", "Dépôt des versions introuvable sur GitHub.")
+        if exc.code == 403:
+            return UpdateInfo("error", "GitHub limite les vérifications (trop de demandes) : réessayez "
+                                       "dans une heure.")
         return UpdateInfo("error", f"GitHub a répondu {exc.code}.")
     except Exception as exc:
-        return UpdateInfo("error", f"Vérification impossible : {exc}")
+        return UpdateInfo("error", f"Vérification impossible (connexion internet ?) : {exc}")
+    data = pick_latest(data if isinstance(data, list) else [])
+    if data is None:
+        return UpdateInfo("no_release", "Aucune version publiée sur GitHub Releases pour le moment.")
     tag = str(data.get("tag_name") or "")
     url = str(data.get("html_url") or "")
-    try:
-        newer = is_newer(tag)
-    except ValueError:
-        return UpdateInfo("error", f"Version publiée illisible : {tag!r}", tag, url)
     assets = {a.get("name"): a.get("browser_download_url", "") for a in data.get("assets") or []}
-    if newer:
-        return UpdateInfo("available", f"Nouvelle version disponible : {tag}", tag, url,
-                          assets.get("AXIOM-Setup.exe", ""), assets.get("SHA256SUMS.txt", ""))
-    return UpdateInfo("up_to_date", f"AXIOM {__version__} est à jour.", tag, url)
+    if is_newer(tag):
+        return UpdateInfo("available", f"Nouvelle version disponible : {tag} (vous avez {__version__}).",
+                          tag, url, assets.get("AXIOM-Setup.exe", ""), assets.get("SHA256SUMS.txt", ""))
+    return UpdateInfo("up_to_date", f"AXIOM {__version__} est à jour (dernière version : {tag}).", tag, url)

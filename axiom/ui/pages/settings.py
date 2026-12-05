@@ -328,8 +328,9 @@ class SettingsPage(Page):
         self.saved_label.setText("Paramètres par défaut restaurés ✓")
 
     # -- updates -------------------------------------------------------------------------
-    def check_updates_now(self) -> None:
+    def check_updates_now(self, ask: bool = False) -> None:
         from ...updater.checker import check_latest
+        self._ask_update = ask
         self.b_update.setEnabled(False)
         self.update_label.setText("Vérification en cours…")
         threading.Thread(target=lambda: self._update_signals.done.emit(check_latest()),
@@ -347,6 +348,14 @@ class SettingsPage(Page):
         self.update_label.setText(info.message + extra)
         self.update_label.setStyleSheet(f"color: {color};")
         log.info("Mises à jour : %s", info.message)
+        if can and getattr(self, "_ask_update", False):
+            self._ask_update = False
+            ans = QMessageBox.question(
+                self, "Mise à jour disponible",
+                f"{info.message}\n\nTélécharger, vérifier et installer maintenant ?\n"
+                "(Vos paramètres et données sont conservés.)")
+            if ans == QMessageBox.StandardButton.Yes:
+                self.download_update()
 
     def download_update(self) -> None:
         from ...updater.downloader import UpdateError, download_update
